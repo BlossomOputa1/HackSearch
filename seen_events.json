@@ -1,0 +1,114 @@
+{
+  "https://africacyberfest.com/hackathon": {
+    "category": "Hackathons",
+    "first_seen": "2026-11-28",
+    "last_seen": "2026-11-28",
+    "name": "AfricaCyberFest Solutions Hackathon 2026",
+    "status": "Open"
+  },
+  "https://africafintechfoundry.ng/access-forge": {
+    "category": "Hackathons",
+    "first_seen": "2026-11-28",
+    "last_seen": "2026-11-28",
+    "name": "Africa Fintech Foundry: Access Forge Hackathon",
+    "status": "Open"
+  },
+  "https://aiss-2026.ctf7.com": {
+    "category": "Coding & Computer Competitions",
+    "first_seen": "2026-11-21",
+    "last_seen": "2026-11-21",
+    "name": "DSCI Hackathon 2026 - Qualifier",
+    "status": "Closing Soon"
+  },
+  "https://cellebrite.com/en/ctf-registration": {
+    "category": "Coding & Computer Competitions",
+    "first_seen": "2026-11-28",
+    "last_seen": "2026-11-28",
+    "name": "Cellebrite Capture the Flag 2026",
+    "status": "Open"
+  },
+  "https://circaesports.org": {
+    "category": "Gaming & Esports Tournaments",
+    "first_seen": "2026-11-28",
+    "last_seen": "2026-11-28",
+    "name": "Circa Gaming Community Tournaments",
+    "status": "Open"
+  },
+  "https://devhunt.org/hackathons/ai": {
+    "category": "Hackathons",
+    "first_seen": "2026-11-21",
+    "last_seen": "2026-11-21",
+    "name": "RSNA 2026 Vibe Coding Hackathon",
+    "status": "Open"
+  },
+  "https://futurefinder.blog/growth-mindset/zindi-climate-health-prediction-challenge-2026": {
+    "category": "Coding & Computer Competitions",
+    "first_seen": "2026-11-21",
+    "last_seen": "2026-11-28",
+    "name": "Zindi Climate Risk Health Prediction Challenge",
+    "status": "Open"
+  },
+  "https://gitexnigeria.ng": {
+    "category": "Startup Pitching Events & Demo Days",
+    "first_seen": "2026-11-21",
+    "last_seen": "2026-11-21",
+    "name": "GITEX NIGERIA 2027",
+    "status": "Open"
+  },
+  "https://hackaholics.wemabank.com": {
+    "category": "Hackathons",
+    "first_seen": "2026-11-28",
+    "last_seen": "2026-11-28",
+    "name": "WEMA Hackaholics 2026",
+    "status": "Open"
+  },
+  "https://playfest.gg": {
+    "category": "Gaming & Esports Tournaments",
+    "first_seen": "2026-11-21",
+    "last_seen": "2026-11-28",
+    "name": "PLAYFEST 2026",
+    "status": "Open"
+  },
+  "https://tensorhack.com/hackathons": {
+    "category": "Hackathons",
+    "first_seen": "2026-11-21",
+    "last_seen": "2026-11-21",
+    "name": "STEM2Connect AI Hackathon",
+    "status": "Closing Soon"
+  },
+  "https://tensorhack.com/hackathons/cybersecurity": {
+    "category": "Coding & Computer Competitions",
+    "first_seen": "2026-11-28",
+    "last_seen": "2026-11-28",
+    "name": "TensorHack Capture The Flag (CTF)",
+    "status": "Closing Soon"
+  },
+  "https://terumohackathon.talo.africa": {
+    "category": "Hackathons",
+    "first_seen": "2026-11-28",
+    "last_seen": "2026-11-28",
+    "name": "Terumo BCT Africa Hackathon 2026",
+    "status": "Open"
+  },
+  "https://valorantesports.com/news/get-ready-for-vct-2027-open-qualifiers": {
+    "category": "Gaming & Esports Tournaments",
+    "first_seen": "2026-11-21",
+    "last_seen": "2026-11-28",
+    "name": "VCT 2027 Kickoff Open Qualifiers",
+    "status": "Ongoing"
+  },
+  "https://www.ageafrique.org": {
+    "category": "Gaming & Esports Tournaments",
+    "first_seen": "2026-11-28",
+    "last_seen": "2026-11-28",
+    "name": "Africa Gaming Expo 2027",
+    "status": "Open"
+  },
+  "https://www.token2049.com/dubai": {
+    "category": "Startup Pitching Events & Demo Days",
+    "first_seen": "2026-11-28",
+    "last_seen": "2026-11-28",
+    "name": "TOKEN2049 Dubai 2027",
+    "status": "Open"
+  }
+}

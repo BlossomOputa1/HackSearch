@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weekly Opportunity Radar — November 28, 2026</title>
+  <meta name="description" content="Weekly curated tech hackathons, coding competitions, esports tournaments, and startup pitch events (Global/Online + Nigeria & Africa)." />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-hover: #172033;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --badge-new-bg: #10b981;
+      --badge-new-fg: #022c22;
+      --badge-open-bg: rgba(34, 197, 94, 0.16);
+      --badge-open-fg: #86efac;
+      --badge-ongoing-bg: rgba(59, 130, 246, 0.18);
+      --badge-ongoing-fg: #93c5fd;
+      --badge-closing-bg: rgba(239, 68, 68, 0.18);
+      --badge-closing-fg: #fca5a5;
+      --badge-still-bg: #1f2937;
+      --badge-still-fg: #d1d5db;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --badge-new-bg: #0f172a;
+      --badge-new-fg: #ffffff;
+      --badge-open-bg: #dcfce7;
+      --badge-open-fg: #166534;
+      --badge-ongoing-bg: #dbeafe;
+      --badge-ongoing-fg: #1e40af;
+      --badge-closing-bg: #fee2e2;
+      --badge-closing-fg: #991b1b;
+      --badge-still-bg: #e2e8f0;
+      --badge-still-fg: #334155;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    header.hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 28px 28px 24px;
+      color: #f8fafc;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      margin-bottom: 6px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px 0;
+      font-size: clamp(1.5rem, 3vw, 2.1rem);
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+
+    .theme-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .theme-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .stat-card {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+
+    .stat-num {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .search-input {
+      flex: 1 1 260px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .tabs, .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tab-btn, .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover, .chip-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .tab-btn.active, .chip-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .count-pill {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(128, 128, 128, 0.2);
+    }
+
+    .tab-btn.active .count-pill, .chip-btn.active .count-pill {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .results-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      box-shadow: var(--shadow);
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-new { background: var(--badge-new-bg); color: var(--badge-new-fg); }
+    .badge-still { background: var(--badge-still-bg); color: var(--badge-still-fg); }
+    .badge-closing { background: var(--badge-closing-bg); color: var(--badge-closing-fg); }
+    .badge-ongoing { background: var(--badge-ongoing-bg); color: var(--badge-ongoing-fg); }
+    .badge-open { background: var(--badge-open-bg); color: var(--badge-open-fg); }
+
+    .star-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .star-btn:hover {
+      border-color: #f59e0b;
+      color: #f59e0b;
+    }
+
+    .star-btn.saved {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: #f59e0b;
+      color: #fbbf24;
+    }
+
+    .card-cat {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .card-title a {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .card-title a:hover {
+      color: var(--accent);
+    }
+
+    .card-meta {
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .card-summary {
+      margin: 8px 0 0;
+      font-size: 13.5px;
+      color: var(--text);
+      opacity: 0.9;
+    }
+
+    .card-footer {
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cta-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+
+    .cta-link:hover {
+      background: var(--accent-hover);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      color: var(--text-muted);
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .container { padding: 16px 12px 48px; }
+      header.hero { padding: 20px 18px; }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <div class="eyebrow">📡 Auto-Updated Weekly · Sat, Nov 28, 2026 · 14:18 WAT</div>
+          <h1>Weekly Opportunity Radar</h1>
+          <p class="hero-sub">
+            Verified upcoming &amp; ongoing tech hackathons, coding contests, esports tournaments &amp; startup pitch events — Global/Online + Nigeria &amp; Africa.
+          </p>
+        </div>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">☀️ Light Mode</button>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-num">12</div>
+          <div class="stat-label">Active Opportunities</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">9</div>
+          <div class="stat-label">New This Week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">1</div>
+          <div class="stat-label">Closing Soon</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">7</div>
+          <div class="stat-label">Nigeria &amp; Africa</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="controls" aria-label="Filter opportunities">
+      <div class="search-row">
+        <input
+          id="search-input"
+          class="search-input"
+          type="search"
+          placeholder="Search events, prizes, locations, topics (e.g. AI, Lagos, CTF, Web3)..."
+          autocomplete="off"
+        />
+      </div>
+      <div id="category-tabs" class="tabs" role="tablist"></div>
+      <div id="quick-chips" class="chips"></div>
+    </section>
+
+    <div class="results-meta">
+      <span id="results-count">Loading opportunities...</span>
+      <span>Expired events are removed automatically every Monday.</span>
+    </div>
+
+    <main id="events-grid" class="grid" aria-live="polite"></main>
+
+    <footer>
+      Automated weekly radar powered by Python, DuckDuckGo Search &amp; Gemini · Last refreshed Sat, Nov 28, 2026 · 14:18 WAT
+    </footer>
+  </div>
+
+  <noscript><div style='max-width:960px;margin:24px auto;padding:16px;'><h2>Active Events (12)</h2><ul><li><strong>[NEW]</strong> <a href="https://africafintechfoundry.ng/access-forge" target="_blank" rel="noopener noreferrer">Africa Fintech Foundry: Access Forge Hackathon</a> (Open) — Hackathons · Starts: TBA · Hybrid (Nigeria)</li><li><strong>[NEW]</strong> <a href="https://africacyberfest.com/hackathon/" target="_blank" rel="noopener noreferrer">AfricaCyberFest Solutions Hackathon 2026</a> (Open) — Hackathons · Starts: TBA · Hybrid (Africa)</li><li><strong>[NEW]</strong> <a href="https://terumohackathon.talo.africa/" target="_blank" rel="noopener noreferrer">Terumo BCT Africa Hackathon 2026</a> (Open) — Hackathons · Starts: TBA · Online (Africa (Online))</li><li><strong>[NEW]</strong> <a href="https://hackaholics.wemabank.com/" target="_blank" rel="noopener noreferrer">WEMA Hackaholics 2026</a> (Open) — Hackathons · Starts: TBA · Hybrid (Africa)</li><li><strong>[NEW]</strong> <a href="https://tensorhack.com/hackathons/cybersecurity" target="_blank" rel="noopener noreferrer">TensorHack Capture The Flag (CTF)</a> (Closing Soon) — Coding &amp; Computer Competitions · Starts: TBA | Ends: 2026-11-30 | Deadline: 2026-11-30 · Online (Global (Online))</li><li><strong>[NEW]</strong> <a href="https://cellebrite.com/en/ctf-registration/" target="_blank" rel="noopener noreferrer">Cellebrite Capture the Flag 2026</a> (Open) — Coding &amp; Computer Competitions · Starts: TBA · Online (Global (Online))</li><li><strong>[STILL OPEN]</strong> <a href="https://futurefinder.blog/growth-mindset/zindi-climate-health-prediction-challenge-2026/" target="_blank" rel="noopener noreferrer">Zindi Climate Risk Health Prediction Challenge</a> (Open) — Coding &amp; Computer Competitions · Starts: TBA · Online (Global (Online))</li><li><strong>[NEW]</strong> <a href="https://www.ageafrique.org/" target="_blank" rel="noopener noreferrer">Africa Gaming Expo 2027</a> (Open) — Gaming &amp; Esports Tournaments · Starts: 2027-03-16 | Ends: 2027-03-19 · In-Person (Lagos, Nigeria)</li><li><strong>[NEW]</strong> <a href="https://circaesports.org/" target="_blank" rel="noopener noreferrer">Circa Gaming Community Tournaments</a> (Open) — Gaming &amp; Esports Tournaments · Starts: TBA · Online (Africa (Online))</li><li><strong>[STILL OPEN]</strong> <a href="https://valorantesports.com/news/get-ready-for-vct-2027-open-qualifiers" target="_blank" rel="noopener noreferrer">VCT 2027 Kickoff Open Qualifiers</a> (Ongoing) — Gaming &amp; Esports Tournaments · Starts: November 2026 | Ends: TBA · Online (Global (Online))</li><li><strong>[STILL OPEN]</strong> <a href="https://playfest.gg/" target="_blank" rel="noopener noreferrer">PLAYFEST 2026</a> (Open) — Gaming &amp; Esports Tournaments · Starts: TBA · In-Person (Africa)</li><li><strong>[NEW]</strong> <a href="https://www.token2049.com/dubai" target="_blank" rel="noopener noreferrer">TOKEN2049 Dubai 2027</a> (Open) — Startup Pitching Events &amp; Demo Days · Starts: 2027-04-21 | Ends: 2027-04-22 · In-Person (Dubai, UAE)</li></ul></div></noscript>
+
+  <script id="events-data" type="application/json">[{"id": "https://africafintechfoundry.ng/access-forge", "name": "Africa Fintech Foundry: Access Forge Hackathon", "category": "Hackathons", "emoji": "🛠️", "start_date": "TBA", "end_date": "", "registration_deadline": "", "dates_line": "Starts: TBA", "status": "Open", "event_format": "Hybrid", "location": "Nigeria", "url": "https://africafintechfoundry.ng/access-forge", "summary": "An ambitious innovation hackathon offering ₦10M in prizes and mentorship from senior engineers and industry leaders.", "is_new": true, "is_africa": true}, {"id": "https://africacyberfest.com/hackathon", "name": "AfricaCyberFest Solutions Hackathon 2026", "category": "Hackathons", "emoji": "🛠️", "start_date": "TBA", "end_date": "", "registration_deadline": "", "dates_line": "Starts: TBA", "status": "Open", "event_format": "Hybrid", "location": "Africa", "url": "https://africacyberfest.com/hackathon/", "summary": "Replaces standard CTF competitions with a cybersecurity solutions hackathon focused on building defensive and security tech.", "is_new": true, "is_africa": true}, {"id": "https://terumohackathon.talo.africa", "name": "Terumo BCT Africa Hackathon 2026", "category": "Hackathons", "emoji": "🛠️", "start_date": "TBA", "end_date": "", "registration_deadline": "", "dates_line": "Starts: TBA", "status": "Open", "event_format": "Online", "location": "Africa (Online)", "url": "https://terumohackathon.talo.africa/", "summary": "Invites African developers, AI/data specialists, and systems architects to design and prototype an intelligent blood-bank information system.", "is_new": true, "is_africa": true}, {"id": "https://hackaholics.wemabank.com", "name": "WEMA Hackaholics 2026", "category": "Hackathons", "emoji": "🛠️", "start_date": "TBA", "end_date": "", "registration_deadline": "", "dates_line": "Starts: TBA", "status": "Open", "event_format": "Hybrid", "location": "Africa", "url": "https://hackaholics.wemabank.com/", "summary": "Wema Bank's innovation hackathon for African founders and builders to pitch ideas, build solutions, and win funding and mentorship.", "is_new": true, "is_africa": true}, {"id": "https://tensorhack.com/hackathons/cybersecurity", "name": "TensorHack Capture The Flag (CTF)", "category": "Coding & Computer Competitions", "emoji": "💻", "start_date": "TBA", "end_date": "2026-11-30", "registration_deadline": "2026-11-30", "dates_line": "Starts: TBA | Ends: 2026-11-30 | Deadline: 2026-11-30", "status": "Closing Soon", "event_format": "Online", "location": "Global (Online)", "url": "https://tensorhack.com/hackathons/cybersecurity", "summary": "Online cybersecurity Capture The Flag competition offering a combined prize pool of ₹11,09,000 across active tracks.", "is_new": true, "is_africa": false}, {"id": "https://cellebrite.com/en/ctf-registration", "name": "Cellebrite Capture the Flag 2026", "category": "Coding & Computer Competitions", "emoji": "💻", "start_date": "TBA", "end_date": "", "registration_deadline": "", "dates_line": "Starts: TBA", "status": "Open", "event_format": "Online", "location": "Global (Online)", "url": "https://cellebrite.com/en/ctf-registration/", "summary": "Hands-on digital forensics competition where participants investigate real-world datasets and uncover evidence to earn points.", "is_new": true, "is_africa": false}, {"id": "https://futurefinder.blog/growth-mindset/zindi-climate-health-prediction-challenge-2026", "name": "Zindi Climate Risk Health Prediction Challenge", "category": "Coding & Computer Competitions", "emoji": "💻", "start_date": "TBA", "end_date": "", "registration_deadline": "", "dates_line": "Starts: TBA", "status": "Open", "event_format": "Online", "location": "Global (Online)", "url": "https://futurefinder.blog/growth-mindset/zindi-climate-health-prediction-challenge-2026/", "summary": "A competitive machine learning challenge where data scientists detect climate-linked health mortality patterns to win cash prizes.", "is_new": false, "is_africa": false}, {"id": "https://www.ageafrique.org", "name": "Africa Gaming Expo 2027", "category": "Gaming & Esports Tournaments", "emoji": "🎮", "start_date": "2027-03-16", "end_date": "2027-03-19", "registration_deadline": "", "dates_line": "Starts: 2027-03-16 | Ends: 2027-03-19", "status": "Open", "event_format": "In-Person", "location": "Lagos, Nigeria", "url": "https://www.ageafrique.org/", "summary": "Continent-wide gaming exposition and conference bringing together operators, fintech leaders, and developers across Africa.", "is_new": true, "is_africa": true}, {"id": "https://circaesports.org", "name": "Circa Gaming Community Tournaments", "category": "Gaming & Esports Tournaments", "emoji": "🎮", "start_date": "TBA", "end_date": "", "registration_deadline": "", "dates_line": "Starts: TBA", "status": "Open", "event_format": "Online", "location": "Africa (Online)", "url": "https://circaesports.org/", "summary": "Competitive esports tournaments, rankings, and livestreams for gamers across the African continent.", "is_new": true, "is_africa": true}, {"id": "https://valorantesports.com/news/get-ready-for-vct-2027-open-qualifiers", "name": "VCT 2027 Kickoff Open Qualifiers", "category": "Gaming & Esports Tournaments", "emoji": "🎮", "start_date": "November 2026", "end_date": "TBA", "registration_deadline": "", "dates_line": "Starts: November 2026 | Ends: TBA", "status": "Ongoing", "event_format": "Online", "location": "Global (Online)", "url": "https://valorantesports.com/news/get-ready-for-vct-2027-open-qualifiers", "summary": "Open competitive qualifiers for aspiring VALORANT teams aiming to qualify for the 2027 VCT Kickoff and international circuit.", "is_new": false, "is_africa": false}, {"id": "https://playfest.gg", "name": "PLAYFEST 2026", "category": "Gaming & Esports Tournaments", "emoji": "🎮", "start_date": "TBA", "end_date": "", "registration_deadline": "", "dates_line": "Starts: TBA", "status": "Open", "event_format": "In-Person", "location": "Africa", "url": "https://playfest.gg/", "summary": "Africa's premier esports and gaming festival featuring open tournaments, creator meetups, and competitive exhibitions.", "is_new": false, "is_africa": true}, {"id": "https://www.token2049.com/dubai", "name": "TOKEN2049 Dubai 2027", "category": "Startup Pitching Events & Demo Days", "emoji": "🚀", "start_date": "2027-04-21", "end_date": "2027-04-22", "registration_deadline": "", "dates_line": "Starts: 2027-04-21 | Ends: 2027-04-22", "status": "Open", "event_format": "In-Person", "location": "Dubai, UAE", "url": "https://www.token2049.com/dubai", "summary": "Premier Web3 conference and showcase bringing together 4,000+ companies, emerging founders, and investors.", "is_new": true, "is_africa": false}]</script>
+  <script id="categories-data" type="application/json">[{"name": "Hackathons", "emoji": "🛠️"}, {"name": "Coding & Computer Competitions", "emoji": "💻"}, {"name": "Gaming & Esports Tournaments", "emoji": "🎮"}, {"name": "Startup Pitching Events & Demo Days", "emoji": "🚀"}]</script>
+  <script>
+    (() => {
+      const EVENTS = JSON.parse(document.getElementById("events-data").textContent || "[]");
+      const CATEGORIES = JSON.parse(document.getElementById("categories-data").textContent || "[]");
+      const SAVED_KEY = "hacksearch_saved_events_v1";
+      const THEME_KEY = "hacksearch_theme_v1";
+
+      let savedIds = new Set();
+      try {
+        savedIds = new Set(JSON.parse(localStorage.getItem(SAVED_KEY) || "[]"));
+      } catch {}
+
+      const state = {
+        query: "",
+        category: "All",
+        chip: "all",
+      };
+
+      const elGrid = document.getElementById("events-grid");
+      const elTabs = document.getElementById("category-tabs");
+      const elChips = document.getElementById("quick-chips");
+      const elSearch = document.getElementById("search-input");
+      const elCount = document.getElementById("results-count");
+      const elThemeBtn = document.getElementById("theme-toggle");
+
+      function esc(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function applyTheme(theme) {
+        if (theme === "light") {
+          document.documentElement.setAttribute("data-theme", "light");
+          elThemeBtn.textContent = "🌙 Dark Mode";
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          elThemeBtn.textContent = "☀️ Light Mode";
+        }
+      }
+
+      const storedTheme = localStorage.getItem(THEME_KEY);
+      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      applyTheme(storedTheme || (prefersLight ? "light" : "dark"));
+
+      elThemeBtn.addEventListener("click", () => {
+        const isLight = document.documentElement.getAttribute("data-theme") === "light";
+        const next = isLight ? "dark" : "light";
+        localStorage.setItem(THEME_KEY, next);
+        applyTheme(next);
+      });
+
+      function persistSaved() {
+        try {
+          localStorage.setItem(SAVED_KEY, JSON.stringify([...savedIds]));
+        } catch {}
+      }
+
+      function matchesChip(ev, chip) {
+        if (chip === "new") return ev.is_new;
+        if (chip === "closing") return ev.status === "Closing Soon";
+        if (chip === "africa") return ev.is_africa;
+        if (chip === "online") return ev.event_format === "Online";
+        if (chip === "saved") return savedIds.has(ev.id);
+        return true;
+      }
+
+      function matchesQuery(ev, q) {
+        if (!q) return true;
+        const hay = `${ev.name} ${ev.category} ${ev.location} ${ev.event_format} ${ev.summary} ${ev.status}`.toLowerCase();
+        return q.split(/\s+/).every(token => hay.includes(token));
+      }
+
+      function renderTabs() {
+        const counts = { All: EVENTS.length };
+        for (const ev of EVENTS) {
+          counts[ev.category] = (counts[ev.category] || 0) + 1;
+        }
+        const tabs = [{ name: "All", emoji: "🌐" }, ...CATEGORIES];
+        elTabs.innerHTML = tabs
+          .map(t => {
+            const active = state.category === t.name ? "active" : "";
+            const c = counts[t.name] || 0;
+            return `<button type="button" class="tab-btn ${active}" data-cat="${esc(t.name)}">${esc(t.emoji)} ${esc(t.name)} <span class="count-pill">${c}</span></button>`;
+          })
+          .join("");
+      }
+
+      function renderChips() {
+        const chipDefs = [
+          { id: "all", label: "All Statuses" },
+          { id: "new", label: "✨ New This Week", count: EVENTS.filter(e => e.is_new).length },
+          { id: "closing", label: "⏰ Closing Soon", count: EVENTS.filter(e => e.status === "Closing Soon").length },
+          { id: "africa", label: "🌍 Nigeria & Africa", count: EVENTS.filter(e => e.is_africa).length },
+          { id: "online", label: "💻 Online", count: EVENTS.filter(e => e.event_format === "Online").length },
+          { id: "saved", label: "★ Saved", count: EVENTS.filter(e => savedIds.has(e.id)).length },
+        ];
+        elChips.innerHTML = chipDefs
+          .map(ch => {
+            const active = state.chip === ch.id ? "active" : "";
+            const pill = typeof ch.count === "number" ? `<span class="count-pill">${ch.count}</span>` : "";
+            return `<button type="button" class="chip-btn ${active}" data-chip="${ch.id}">${ch.label} ${pill}</button>`;
+          })
+          .join("");
+      }
+
+      function statusBadgeClass(status) {
+        if (status === "Closing Soon") return "badge-closing";
+        if (status === "Ongoing") return "badge-ongoing";
+        return "badge-open";
+      }
+
+      function renderGrid() {
+        const q = state.query.trim().toLowerCase();
+        const filtered = EVENTS.filter(ev => {
+          if (state.category !== "All" && ev.category !== state.category) return false;
+          if (!matchesChip(ev, state.chip)) return false;
+          return matchesQuery(ev, q);
+        });
+
+        elCount.textContent = `Showing ${filtered.length} of ${EVENTS.length} active opportunities`;
+
+        if (!filtered.length) {
+          elGrid.innerHTML = `
+            <div class="empty-state" style="grid-column: 1 / -1;">
+              <strong>No matching opportunities found.</strong>
+              <p style="margin:6px 0 0;">Try clearing your search or switching category/filter tabs.</p>
+            </div>`;
+          return;
+        }
+
+        elGrid.innerHTML = filtered
+          .map(ev => {
+            const isSaved = savedIds.has(ev.id);
+            const newBadge = ev.is_new
+              ? '<span class="badge badge-new">NEW</span>'
+              : '<span class="badge badge-still">STILL OPEN</span>';
+            const statusBadge = `<span class="badge ${statusBadgeClass(ev.status)}">${esc(ev.status)}</span>`;
+            const summaryHtml = ev.summary ? `<p class="card-summary">${esc(ev.summary)}</p>` : "";
+            return `
+              <article class="card">
+                <div>
+                  <div class="card-header">
+                    <div class="badges">${newBadge}${statusBadge}</div>
+                    <button
+                      type="button"
+                      class="star-btn ${isSaved ? "saved" : ""}"
+                      data-save-id="${esc(ev.id)}"
+                      title="${isSaved ? "Remove bookmark" : "Bookmark event"}"
+                      aria-label="${isSaved ? "Remove bookmark" : "Bookmark event"}"
+                    >${isSaved ? "★" : "☆"}</button>
+                  </div>
+                  <div class="card-cat" style="margin-top:10px;">${esc(ev.emoji)} ${esc(ev.category)}</div>
+                  <h2 class="card-title">
+                    <a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">${esc(ev.name)}</a>
+                  </h2>
+                  <div class="card-meta">
+                    <div>📅 ${esc(ev.dates_line)}</div>
+                    <div>📍 ${esc(ev.event_format)} · ${esc(ev.location)}</div>
+                  </div>
+                  ${summaryHtml}
+                </div>
+                <div class="card-footer">
+                  <a class="cta-link" href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">View / Register &rarr;</a>
+                </div>
+              </article>
+            `;
+          })
+          .join("");
+      }
+
+      elTabs.addEventListener("click", e => {
+        const btn = e.target.closest("[data-cat]");
+        if (!btn) return;
+        state.category = btn.getAttribute("data-cat");
+        renderTabs();
+        renderGrid();
+      });
+
+      elChips.addEventListener("click", e => {
+        const btn = e.target.closest("[data-chip]");
+        if (!btn) return;
+        state.chip = btn.getAttribute("data-chip");
+        renderChips();
+        renderGrid();
+      });
+
+      elSearch.addEventListener("input", e => {
+        state.query = e.target.value;
+        renderGrid();
+      });
+
+      elGrid.addEventListener("click", e => {
+        const btn = e.target.closest("[data-save-id]");
+        if (!btn) return;
+        const id = btn.getAttribute("data-save-id");
+        if (savedIds.has(id)) {
+          savedIds.delete(id);
+        } else {
+          savedIds.add(id);
+        }
+        persistSaved();
+        renderChips();
+        renderGrid();
+      });
+
+      renderTabs();
+      renderChips();
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>

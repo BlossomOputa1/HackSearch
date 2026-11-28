@@ -1,0 +1,14 @@
+# Secrets & local environment
+.env
+.env.local
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local preview outputs
+preview.html
+*.tmp
