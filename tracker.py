@@ -942,22 +942,31 @@ def render_webpage_html(
     site_title: str = "Weekly Opportunity Radar",
 ) -> str:
     """
-    Generate a self-contained, interactive static `index.html` dashboard
-    with live search, category tabs, status/region filters, bookmarks, and
-    dark/light theme toggle — ready for GitHub Pages or local viewing.
+    Generate a self-contained Brutalist & Gen Z Editorial `index.html`
+    in monochrome black, charcoal, white, and grey: raw structural grids,
+    oversized mixed typography, cut-out sections, overlapping stamps,
+    and an interactive Table-of-Contents footer.
     """
-    date_label = now_wat.strftime("%B %d, %Y")
-    updated_label = now_wat.strftime("%a, %b %d, %Y · %H:%M %Z")
+    date_short = now_wat.strftime("%d.%m.%Y")
+    issue_stamp = now_wat.strftime("ED // %b %Y").upper()
+    updated_label = now_wat.strftime("%a, %d %b %Y · %H:%M %Z").upper()
     new_count = sum(1 for e in events if e.is_new)
     closing_count = sum(1 for e in events if e.status == "Closing Soon")
     africa_count = sum(1 for e in events if _is_africa_event(e))
+
+    short_labels = {
+        "Hackathons": "Hackathons",
+        "Coding & Computer Competitions": "Coding & CTF",
+        "Gaming & Esports Tournaments": "Gaming & Esports",
+        "Startup Pitching Events & Demo Days": "Startups & Pitch",
+    }
 
     serialized_events = [
         {
             "id": ev.canonical_url or ev.url,
             "name": ev.name,
             "category": ev.category,
-            "emoji": CATEGORY_EMOJI.get(ev.category, "✨"),
+            "category_short": short_labels.get(ev.category, ev.category),
             "start_date": ev.start_date,
             "end_date": ev.end_date,
             "registration_deadline": ev.registration_deadline,
@@ -972,29 +981,28 @@ def render_webpage_html(
         }
         for ev in events
     ]
-    # Escape "</" so embedded JSON can never prematurely close the <script> tag
-    safe_json = json.dumps(serialized_events, ensure_ascii=False).replace("</", "<\\/")
+    safe_json = json.dumps(serialized_events, ensure_ascii=False).replace("</", r"<\/")
     safe_categories_json = json.dumps(
-        [{"name": cat, "emoji": CATEGORY_EMOJI.get(cat, "✨")} for cat in CATEGORIES],
+        [{"name": cat, "short": short_labels.get(cat, cat)} for cat in CATEGORIES],
         ensure_ascii=False,
-    ).replace("</", "<\\/")
+    ).replace("</", r"<\/")
     safe_title = html.escape(site_title)
-    safe_date = html.escape(date_label)
+    safe_date = html.escape(date_short)
+    safe_issue = html.escape(issue_stamp)
     safe_updated = html.escape(updated_label)
 
-    # Server-rendered noscript fallback so content is readable even without JS
     noscript_items: list[str] = []
-    for ev in events:
+    for idx, ev in enumerate(events, start=1):
         noscript_items.append(
-            f'<li><strong>{html.escape(ev.badge)}</strong> '
+            f'<li><strong>{idx:02d}. {html.escape(ev.badge)}</strong> '
             f'<a href="{html.escape(ev.url, quote=True)}" target="_blank" rel="noopener noreferrer">'
             f"{html.escape(ev.name)}</a> ({html.escape(ev.status)}) — "
             f"{html.escape(ev.category)} · {html.escape(_format_dates_line(ev))} · "
             f"{html.escape(ev.event_format)} ({html.escape(ev.location)})</li>"
         )
     noscript_html = (
-        f"<noscript><div style='max-width:960px;margin:24px auto;padding:16px;'>"
-        f"<h2>Active Events ({len(events)})</h2><ul>{''.join(noscript_items)}</ul>"
+        f"<noscript><div style='max-width:1180px;margin:24px auto;padding:16px;'>"
+        f"<h2>Active Listings ({len(events)})</h2><ul>{''.join(noscript_items)}</ul>"
         f"</div></noscript>"
     )
 
@@ -1003,328 +1011,606 @@ def render_webpage_html(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{safe_title} — {safe_date}</title>
-  <meta name="description" content="Weekly curated tech hackathons, coding competitions, esports tournaments, and startup pitch events (Global/Online + Nigeria & Africa)." />
+  <title>{safe_title}</title>
+  <meta name="description" content="Weekly editorial directory of active hackathons, competitive coding, esports tournaments, and startup pitch events — Global/Online and Nigeria & Africa." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {{
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-hover: #172033;
-      --border: #1f2937;
-      --text: #f3f4f6;
-      --text-muted: #9ca3af;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --accent-soft: rgba(59, 130, 246, 0.14);
-      --badge-new-bg: #10b981;
-      --badge-new-fg: #022c22;
-      --badge-open-bg: rgba(34, 197, 94, 0.16);
-      --badge-open-fg: #86efac;
-      --badge-ongoing-bg: rgba(59, 130, 246, 0.18);
-      --badge-ongoing-fg: #93c5fd;
-      --badge-closing-bg: rgba(239, 68, 68, 0.18);
-      --badge-closing-fg: #fca5a5;
-      --badge-still-bg: #1f2937;
-      --badge-still-fg: #d1d5db;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      --bg: #0a0a0a;
+      --surface: #121212;
+      --surface-alt: #181818;
+      --surface-cutout: #f2f2f0;
+      --cutout-fg: #0a0a0a;
+      --line: #2a2a2a;
+      --line-strong: #f2f2f0;
+      --text: #f2f2f0;
+      --text-secondary: #a3a3a3;
+      --text-muted: #737373;
+      --inv-bg: #f2f2f0;
+      --inv-fg: #0a0a0a;
+      --shadow-hard: 5px 5px 0px #2a2a2a;
+      --shadow-inv: 5px 5px 0px #f2f2f0;
+      --sans: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+      --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }}
 
     [data-theme="light"] {{
-      --bg: #f8fafc;
+      --bg: #f2f1ed;
       --surface: #ffffff;
-      --surface-hover: #f1f5f9;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --text-muted: #475569;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --accent-soft: rgba(37, 99, 235, 0.1);
-      --badge-new-bg: #0f172a;
-      --badge-new-fg: #ffffff;
-      --badge-open-bg: #dcfce7;
-      --badge-open-fg: #166534;
-      --badge-ongoing-bg: #dbeafe;
-      --badge-ongoing-fg: #1e40af;
-      --badge-closing-bg: #fee2e2;
-      --badge-closing-fg: #991b1b;
-      --badge-still-bg: #e2e8f0;
-      --badge-still-fg: #334155;
-      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --surface-alt: #e8e7e2;
+      --surface-cutout: #0a0a0a;
+      --cutout-fg: #f2f1ed;
+      --line: #1a1a1a;
+      --line-strong: #0a0a0a;
+      --text: #0a0a0a;
+      --text-secondary: #3f3f3f;
+      --text-muted: #666666;
+      --inv-bg: #0a0a0a;
+      --inv-fg: #f2f1ed;
+      --shadow-hard: 5px 5px 0px #0a0a0a;
+      --shadow-inv: 5px 5px 0px #737373;
     }}
 
-    * {{ box-sizing: border-box; }}
+    *, *::before, *::after {{ box-sizing: border-box; }}
+
+    html {{
+      background: var(--bg);
+      color: var(--text);
+      scroll-behavior: smooth;
+    }}
 
     body {{
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-family: var(--sans);
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }}
 
-    .container {{
-      max-width: 1120px;
+    /* Raw Outer Frame */
+    .shell {{
+      max-width: 1320px;
       margin: 0 auto;
-      padding: 28px 18px 64px;
-    }}
-
-    header.hero {{
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      border: 1px solid #334155;
-      border-radius: 18px;
-      padding: 28px 28px 24px;
-      color: #f8fafc;
-      box-shadow: var(--shadow);
-      margin-bottom: 24px;
-    }}
-
-    .hero-top {{
+      border-left: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      min-height: 100vh;
       display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      flex-wrap: wrap;
+      flex-direction: column;
     }}
 
-    .eyebrow {{
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
+    /* Sticky Utility Strip */
+    .topbar {{
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      align-items: stretch;
+    }}
+
+    .top-cell {{
+      padding: 11px 18px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: #93c5fd;
-      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }}
 
-    .hero h1 {{
-      margin: 0 0 8px 0;
-      font-size: clamp(1.5rem, 3vw, 2.1rem);
-      line-height: 1.2;
-      color: #ffffff;
+    .top-cell + .top-cell {{
+      border-left: 1px solid var(--line);
     }}
 
-    .hero-sub {{
-      margin: 0;
-      font-size: 14px;
-      color: #cbd5e1;
+    .brand-link {{
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }}
+
+    .brand-sq {{
+      width: 10px;
+      height: 10px;
+      background: var(--text);
+      display: inline-block;
     }}
 
     .theme-btn {{
-      background: rgba(255, 255, 255, 0.1);
-      color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 13px;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      padding: 11px 18px;
+      font-family: var(--mono);
+      font-size: 11.5px;
       font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: background 0.15s ease;
+      border-left: 1px solid var(--line);
+      transition: background 0.12s ease, color 0.12s ease;
     }}
 
     .theme-btn:hover {{
-      background: rgba(255, 255, 255, 0.18);
+      background: var(--inv-bg);
+      color: var(--inv-fg);
     }}
 
-    .stats-row {{
+    /* Oversized Editorial Masthead */
+    .masthead {{
+      position: relative;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 12px;
-      margin-top: 20px;
+      grid-template-columns: minmax(0, 1.85fr) minmax(260px, 0.85fr);
+      border-bottom: 2px solid var(--line-strong);
+      background: var(--bg);
     }}
 
-    .stat-card {{
-      background: rgba(15, 23, 42, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 12px;
-      padding: 12px 16px;
+    .masthead-left {{
+      padding: 40px 28px 36px;
+      border-right: 1px solid var(--line);
+      position: relative;
     }}
 
-    .stat-num {{
-      font-size: 24px;
+    .issue-sticker {{
+      position: absolute;
+      top: 18px;
+      right: 22px;
+      background: var(--surface-cutout);
+      color: var(--cutout-fg);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      padding: 6px 12px;
+      border: 1px solid var(--line-strong);
+      transform: rotate(2.5deg);
+      box-shadow: var(--shadow-hard);
+      z-index: 3;
+    }}
+
+    .kicker {{
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }}
+
+    .masthead-title {{
+      margin: 0;
+      font-size: clamp(2.6rem, 6.8vw, 5.4rem);
+      line-height: 0.94;
+      letter-spacing: -0.04em;
       font-weight: 700;
-      line-height: 1.2;
-      color: #ffffff;
+      text-transform: uppercase;
     }}
 
-    .stat-label {{
+    .masthead-title .serif-mix {{
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: -0.02em;
+      font-size: 1.12em;
+      padding: 0 4px;
+    }}
+
+    .masthead-title .outline-word {{
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--text);
+    }}
+
+    .masthead-deck {{
+      margin: 22px 0 0;
+      max-width: 560px;
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }}
+
+    /* Cut-Out Ledger on Masthead Right */
+    .masthead-right {{
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      background: var(--surface);
+    }}
+
+    .ledger-cell {{
+      padding: 20px 18px;
+      border-bottom: 1px solid var(--line);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }}
+
+    .ledger-cell:nth-child(2n) {{ border-right: none; }}
+    .ledger-cell:nth-child(n+3) {{ border-bottom: none; }}
+
+    .ledger-cell.cutout {{
+      background: var(--surface-cutout);
+      color: var(--cutout-fg);
+    }}
+
+    .ledger-label {{
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      opacity: 0.72;
+    }}
+
+    .ledger-num {{
+      font-family: var(--sans);
+      font-size: clamp(2rem, 3.4vw, 3rem);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }}
+
+    /* Raw Category Index Bar */
+    .cat-strip {{
+      display: flex;
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+      scrollbar-width: none;
+      background: var(--surface);
+    }}
+
+    .cat-strip::-webkit-scrollbar {{ display: none; }}
+
+    .tab-btn {{
+      flex: 1 0 auto;
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--line);
+      color: var(--text-secondary);
+      padding: 14px 18px;
+      font-family: var(--mono);
       font-size: 12px;
-      color: #94a3b8;
-      margin-top: 2px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background 0.12s ease, color 0.12s ease;
     }}
 
-    .controls {{
+    .tab-btn:last-child {{ border-right: none; }}
+
+    .tab-btn:hover {{
+      background: var(--surface-alt);
+      color: var(--text);
+    }}
+
+    .tab-btn.active {{
+      background: var(--inv-bg);
+      color: var(--inv-fg);
+      font-weight: 600;
+    }}
+
+    .tab-num {{
+      opacity: 0.55;
+      margin-right: 6px;
+    }}
+
+    .tab-count {{
+      font-size: 11px;
+      padding: 1px 6px;
+      border: 1px solid currentColor;
+    }}
+
+    /* Overlapping Cut-Out Toolbar */
+    .toolbar-wrap {{
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg);
       display: flex;
       flex-direction: column;
       gap: 14px;
-      margin-bottom: 22px;
     }}
 
-    .search-row {{
+    .toolbar-top {{
       display: flex;
-      gap: 10px;
+      align-items: stretch;
+      gap: 12px;
       flex-wrap: wrap;
+    }}
+
+    .search-box {{
+      position: relative;
+      flex: 1 1 300px;
+      display: flex;
       align-items: center;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      box-shadow: var(--shadow-hard);
+    }}
+
+    .search-prefix {{
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 0 12px;
+      height: 100%;
+      display: inline-flex;
+      align-items: center;
+      border-right: 1px solid var(--line);
+      color: var(--text-muted);
+      user-select: none;
     }}
 
     .search-input {{
-      flex: 1 1 260px;
-      padding: 11px 16px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      flex: 1;
+      height: 40px;
+      border: none;
+      background: transparent;
       color: var(--text);
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.15s ease;
-    }}
-
-    .search-input:focus {{
-      border-color: var(--accent);
-    }}
-
-    .tabs, .chips {{
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }}
-
-    .tab-btn, .chip-btn {{
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-muted);
-      padding: 7px 13px;
-      border-radius: 999px;
+      padding: 0 40px 0 14px;
+      font-family: var(--mono);
       font-size: 13px;
+      outline: none;
+    }}
+
+    .search-input::placeholder {{ color: var(--text-muted); }}
+
+    .kbd-hint {{
+      position: absolute;
+      right: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border: 1px solid var(--line);
+      color: var(--text-muted);
+      pointer-events: none;
+    }}
+
+    .view-toggle {{
+      display: inline-flex;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      box-shadow: var(--shadow-hard);
+    }}
+
+    .view-btn {{
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      padding: 0 14px;
+      height: 40px;
+      font-family: var(--mono);
+      font-size: 11.5px;
       font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
       cursor: pointer;
-      transition: all 0.15s ease;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }}
 
-    .tab-btn:hover, .chip-btn:hover {{
-      color: var(--text);
-      border-color: var(--accent);
+    .view-btn + .view-btn {{ border-left: 1px solid var(--line); }}
+
+    .view-btn.active {{
+      background: var(--inv-bg);
+      color: var(--inv-fg);
     }}
 
-    .tab-btn.active, .chip-btn.active {{
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }}
-
-    .count-pill {{
-      font-size: 11px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(128, 128, 128, 0.2);
-    }}
-
-    .tab-btn.active .count-pill, .chip-btn.active .count-pill {{
-      background: rgba(255, 255, 255, 0.22);
-    }}
-
-    .results-meta {{
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-bottom: 14px;
+    .filters-row {{
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }}
+
+    .chips {{
+      display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }}
 
-    .grid {{
+    .chip-btn {{
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text-secondary);
+      padding: 6px 11px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.1s ease;
+    }}
+
+    .chip-btn:hover {{
+      border-color: var(--line-strong);
+      color: var(--text);
+    }}
+
+    .chip-btn.active {{
+      background: var(--inv-bg);
+      color: var(--inv-fg);
+      border-color: var(--inv-bg);
+      font-weight: 600;
+    }}
+
+    .results-meta {{
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }}
+
+    /* RAW GRID VIEW (Zero-gap architectural grid with hairline borders) */
+    .listings {{
+      flex: 1 0 auto;
+    }}
+
+    .listings.view-grid {{
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background: var(--line);
+      gap: 1px;
+      border-bottom: 1px solid var(--line);
     }}
 
     .card {{
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px;
+      position: relative;
+      background: var(--bg);
+      padding: 26px 24px 22px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 12px;
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-      box-shadow: var(--shadow);
+      gap: 20px;
+      transition: background 0.12s ease;
     }}
 
     .card:hover {{
-      transform: translateY(-2px);
-      border-color: var(--accent);
-      background: var(--surface-hover);
+      background: var(--surface);
+    }}
+
+    /* Cut-Out Lead Feature Card (first visible item in grid mode) */
+    .listings.view-grid .card.is-lead {{
+      grid-column: 1 / -1;
+      background: var(--surface);
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.9fr);
+      gap: 28px;
+      padding: 32px 28px;
+      border-bottom: 2px solid var(--line-strong);
+    }}
+
+    .listings.view-grid .card.is-lead .card-title {{
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      line-height: 1.08;
+    }}
+
+    .listings.view-grid .card.is-lead .card-bottom {{
+      border-top: none;
+      border-left: 1px solid var(--line);
+      padding-top: 0;
+      padding-left: 24px;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
     }}
 
     .card-header {{
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }}
+
+    .index-cluster {{
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
     }}
 
-    .badges {{
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }}
-
-    .badge {{
-      display: inline-block;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-    }}
-
-    .badge-new {{ background: var(--badge-new-bg); color: var(--badge-new-fg); }}
-    .badge-still {{ background: var(--badge-still-bg); color: var(--badge-still-fg); }}
-    .badge-closing {{ background: var(--badge-closing-bg); color: var(--badge-closing-fg); }}
-    .badge-ongoing {{ background: var(--badge-ongoing-bg); color: var(--badge-ongoing-fg); }}
-    .badge-open {{ background: var(--badge-open-bg); color: var(--badge-open-fg); }}
-
-    .star-btn {{
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      border-radius: 8px;
-      width: 32px;
-      height: 32px;
-      cursor: pointer;
-      font-size: 16px;
+    .idx-num {{
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 26px;
       line-height: 1;
-      flex-shrink: 0;
-      transition: all 0.15s ease;
+      color: var(--text-muted);
+      margin-right: 4px;
     }}
 
-    .star-btn:hover {{
-      border-color: #f59e0b;
-      color: #f59e0b;
+    .cat-tag {{
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      border: 1px solid var(--line);
+      padding: 2px 7px;
     }}
 
-    .star-btn.saved {{
-      background: rgba(245, 158, 11, 0.16);
-      border-color: #f59e0b;
-      color: #fbbf24;
-    }}
-
-    .card-cat {{
-      font-size: 12px;
+    .stamp-new {{
+      font-family: var(--mono);
+      font-size: 10px;
       font-weight: 600;
-      color: var(--accent);
-      margin-bottom: 4px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--inv-bg);
+      color: var(--inv-fg);
+      padding: 3px 7px;
+    }}
+
+    .stamp-status {{
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border: 1px dashed var(--text-muted);
+      color: var(--text-secondary);
+    }}
+
+    .stamp-status.closing {{
+      border-style: solid;
+      border-color: var(--line-strong);
+      color: var(--text);
+      font-weight: 600;
+    }}
+
+    .save-btn {{
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--text-muted);
+      padding: 5px 9px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      transition: all 0.1s ease;
+    }}
+
+    .save-btn:hover, .save-btn.saved {{
+      border-color: var(--line-strong);
+      color: var(--text);
+    }}
+
+    .save-btn.saved {{
+      background: var(--inv-bg);
+      color: var(--inv-fg);
     }}
 
     .card-title {{
-      margin: 0 0 8px 0;
-      font-size: 16px;
-      line-height: 1.35;
+      margin: 0 0 10px 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
     }}
 
     .card-title a {{
@@ -1333,132 +1619,445 @@ def render_webpage_html(
     }}
 
     .card-title a:hover {{
-      color: var(--accent);
-    }}
-
-    .card-meta {{
-      font-size: 13px;
-      color: var(--text-muted);
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-thickness: 2px;
     }}
 
     .card-summary {{
-      margin: 8px 0 0;
-      font-size: 13.5px;
-      color: var(--text);
-      opacity: 0.9;
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.55;
     }}
 
-    .card-footer {{
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
+    .card-bottom {{
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-end;
+      gap: 14px;
+    }}
+
+    .meta-table {{
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      min-width: 0;
+    }}
+
+    .meta-row {{
+      display: flex;
       gap: 8px;
+      align-items: baseline;
+    }}
+
+    .meta-key {{
+      color: var(--text-muted);
+      opacity: 0.7;
+      min-width: 48px;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+    }}
+
+    .meta-val {{
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }}
 
     .cta-link {{
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 8px 14px;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #ffffff;
+      padding: 9px 15px;
+      background: var(--inv-bg);
+      color: var(--inv-fg);
+      border: 1px solid var(--line-strong);
       text-decoration: none;
-      font-size: 13px;
+      font-family: var(--mono);
+      font-size: 11.5px;
       font-weight: 600;
-      transition: background 0.15s ease;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
     }}
 
     .cta-link:hover {{
-      background: var(--accent-hover);
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0px var(--text-muted);
     }}
 
+    /* RAW INDEX (LIST) VIEW */
+    .listings.view-list {{
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid var(--line);
+    }}
+
+    .listings.view-list .card {{
+      padding: 16px 24px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 1px solid var(--line);
+    }}
+
+    .listings.view-list .card:last-child {{ border-bottom: none; }}
+
+    .listings.view-list .card-body {{
+      flex: 1 1 auto;
+      min-width: 0;
+    }}
+
+    .listings.view-list .card-header {{
+      margin-bottom: 6px;
+      justify-content: flex-start;
+    }}
+
+    .listings.view-list .card-header .save-btn {{ display: none; }}
+
+    .listings.view-list .card-title {{ font-size: 17px; margin-bottom: 4px; }}
+
+    .listings.view-list .card-bottom {{
+      padding-top: 0;
+      border-top: none;
+      align-items: center;
+      flex-shrink: 0;
+      gap: 10px;
+    }}
+
+    .listings.view-list .meta-table {{
+      max-width: 260px;
+      margin-right: 8px;
+    }}
+
+    .list-save-btn {{ display: none; }}
+    .listings.view-list .list-save-btn {{ display: inline-flex; }}
+
+    /* Empty state */
     .empty-state {{
+      grid-column: 1 / -1;
+      background: var(--bg);
+      padding: 72px 24px;
       text-align: center;
-      padding: 48px 20px;
-      background: var(--surface);
-      border: 1px dashed var(--border);
-      border-radius: 14px;
-      color: var(--text-muted);
     }}
 
-    footer {{
-      margin-top: 40px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border);
+    .empty-state h3 {{
+      margin: 0 0 10px;
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: 32px;
+      font-weight: 400;
+    }}
+
+    .empty-state p {{
+      margin: 0 0 18px;
+      font-family: var(--mono);
       font-size: 12.5px;
       color: var(--text-muted);
-      text-align: center;
     }}
 
-    @media (max-width: 600px) {{
-      .container {{ padding: 16px 12px 48px; }}
-      header.hero {{ padding: 20px 18px; }}
-      .grid {{ grid-template-columns: 1fr; }}
+    .reset-btn {{
+      background: var(--inv-bg);
+      color: var(--inv-fg);
+      border: 1px solid var(--line-strong);
+      padding: 9px 18px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }}
+
+    /* UNCONVENTIONAL TABLE-OF-CONTENTS FOOTER */
+    .toc-footer {{
+      border-top: 2px solid var(--line-strong);
+      background: var(--surface);
+      margin-top: auto;
+    }}
+
+    .toc-banner {{
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 12px;
+    }}
+
+    .toc-heading {{
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      line-height: 1;
+      margin: 0;
+    }}
+
+    .toc-sub {{
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }}
+
+    .toc-grid {{
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }}
+
+    .toc-col {{
+      padding: 24px;
+      border-right: 1px solid var(--line);
+    }}
+
+    .toc-col:last-child {{ border-right: none; }}
+
+    .toc-col-title {{
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0 0 14px 0;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }}
+
+    .toc-list {{
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }}
+
+    .toc-link {{
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 4px 0;
+      color: var(--text-secondary);
+      font-family: var(--mono);
+      font-size: 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }}
+
+    .toc-link:hover {{
+      color: var(--text);
+    }}
+
+    .toc-dots {{
+      flex: 1;
+      border-bottom: 1px dotted var(--line);
+      margin: 0 6px;
+    }}
+
+    .colophon-text {{
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      margin: 0 0 16px 0;
+    }}
+
+    .top-anchor {{
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--inv-fg);
+      background: var(--inv-bg);
+      padding: 7px 14px;
+      text-decoration: none;
+    }}
+
+    .toc-bottom {{
+      border-top: 1px solid var(--line);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }}
+
+    @media (max-width: 960px) {{
+      .masthead {{ grid-template-columns: 1fr; }}
+      .masthead-left {{ border-right: none; border-bottom: 1px solid var(--line); }}
+      .listings.view-grid {{ grid-template-columns: 1fr; }}
+      .listings.view-grid .card.is-lead {{
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }}
+      .listings.view-grid .card.is-lead .card-bottom {{
+        border-left: none;
+        border-top: 1px solid var(--line);
+        padding-left: 0;
+        padding-top: 16px;
+        flex-direction: row;
+        align-items: flex-end;
+      }}
+      .toc-grid {{ grid-template-columns: 1fr; }}
+      .toc-col {{ border-right: none; border-bottom: 1px solid var(--line); }}
+      .toc-col:last-child {{ border-bottom: none; }}
+    }}
+
+    @media (max-width: 720px) {{
+      .topbar {{ grid-template-columns: 1fr auto; }}
+      .top-date-cell {{ display: none; }}
+      .issue-sticker {{ position: static; display: inline-block; margin-bottom: 14px; transform: rotate(-1.5deg); }}
+      .masthead-left {{ padding: 26px 18px; }}
+      .toolbar-wrap {{ padding: 16px; }}
+      .card {{ padding: 20px 18px; }}
+      .listings.view-list .card {{
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+      }}
+      .listings.view-list .card-bottom {{
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+        justify-content: space-between;
+      }}
+      .listings.view-list .meta-table {{ max-width: none; }}
+      .kbd-hint {{ display: none; }}
     }}
   </style>
 </head>
-<body>
-  <div class="container">
-    <header class="hero">
-      <div class="hero-top">
-        <div>
-          <div class="eyebrow">📡 Auto-Updated Weekly · {safe_updated}</div>
-          <h1>{safe_title}</h1>
-          <p class="hero-sub">
-            Verified upcoming &amp; ongoing tech hackathons, coding contests, esports tournaments &amp; startup pitch events — Global/Online + Nigeria &amp; Africa.
-          </p>
-        </div>
-        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">☀️ Light Mode</button>
+<body id="top">
+  <div class="shell">
+    <nav class="topbar" aria-label="Primary">
+      <div class="top-cell">
+        <a class="brand-link" href="#top">
+          <span class="brand-sq" aria-hidden="true"></span>
+          <span>{safe_title}</span>
+        </a>
       </div>
-      <div class="stats-row">
-        <div class="stat-card">
-          <div class="stat-num">{len(events)}</div>
-          <div class="stat-label">Active Opportunities</div>
+      <div class="top-cell top-date-cell">REV {safe_date}</div>
+      <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">PAPER</button>
+    </nav>
+
+    <header class="masthead">
+      <div class="masthead-left">
+        <div class="issue-sticker">{safe_issue}</div>
+        <div class="kicker">INDEX // GLOBAL ONLINE + NIGERIA &amp; AFRICA</div>
+        <h1 class="masthead-title">
+          WEEKLY<br />
+          <span class="serif-mix">Opportunity</span> <span class="outline-word">RADAR</span>
+        </h1>
+        <p class="masthead-deck">
+          Curated directory of active hackathons, competitive coding contests, esports tournaments, and startup pitch events. Refreshed every Monday; expired listings purged.
+        </p>
+      </div>
+
+      <div class="masthead-right" aria-label="Directory metrics">
+        <div class="ledger-cell cutout">
+          <span class="ledger-label">01 // ACTIVE</span>
+          <span class="ledger-num">{len(events):02d}</span>
         </div>
-        <div class="stat-card">
-          <div class="stat-num">{new_count}</div>
-          <div class="stat-label">New This Week</div>
+        <div class="ledger-cell">
+          <span class="ledger-label">02 // NEW THIS WK</span>
+          <span class="ledger-num">{new_count:02d}</span>
         </div>
-        <div class="stat-card">
-          <div class="stat-num">{closing_count}</div>
-          <div class="stat-label">Closing Soon</div>
+        <div class="ledger-cell">
+          <span class="ledger-label">03 // CLOSING SOON</span>
+          <span class="ledger-num">{closing_count:02d}</span>
         </div>
-        <div class="stat-card">
-          <div class="stat-num">{africa_count}</div>
-          <div class="stat-label">Nigeria &amp; Africa</div>
+        <div class="ledger-cell">
+          <span class="ledger-label">04 // NG &amp; AFRICA</span>
+          <span class="ledger-num">{africa_count:02d}</span>
         </div>
       </div>
     </header>
 
-    <section class="controls" aria-label="Filter opportunities">
-      <div class="search-row">
-        <input
-          id="search-input"
-          class="search-input"
-          type="search"
-          placeholder="Search events, prizes, locations, topics (e.g. AI, Lagos, CTF, Web3)..."
-          autocomplete="off"
-        />
+    <div id="category-tabs" class="cat-strip" role="tablist" aria-label="Categories"></div>
+
+    <section class="toolbar-wrap" aria-label="Search and filters">
+      <div class="toolbar-top">
+        <div class="search-box">
+          <span class="search-prefix">FIND //</span>
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="Search title, city, stack, prize..."
+            autocomplete="off"
+          />
+          <span class="kbd-hint" aria-hidden="true">/</span>
+        </div>
+
+        <div class="view-toggle" role="group" aria-label="Layout mode">
+          <button id="view-grid-btn" class="view-btn active" type="button">GRID</button>
+          <button id="view-list-btn" class="view-btn" type="button">INDEX</button>
+        </div>
       </div>
-      <div id="category-tabs" class="tabs" role="tablist"></div>
-      <div id="quick-chips" class="chips"></div>
+
+      <div class="filters-row">
+        <div id="quick-chips" class="chips"></div>
+        <div id="results-count" class="results-meta"></div>
+      </div>
     </section>
 
-    <div class="results-meta">
-      <span id="results-count">Loading opportunities...</span>
-      <span>Expired events are removed automatically every Monday.</span>
-    </div>
+    <main id="events-grid" class="listings view-grid" aria-live="polite"></main>
 
-    <main id="events-grid" class="grid" aria-live="polite"></main>
+    <footer class="toc-footer">
+      <div class="toc-banner">
+        <h2 class="toc-heading">Table of Contents</h2>
+        <span class="toc-sub">EDITION {safe_date} · {len(events)} VERIFIED ENTRIES</span>
+      </div>
 
-    <footer>
-      Automated weekly radar powered by Python, DuckDuckGo Search &amp; Gemini · Last refreshed {safe_updated}
+      <div class="toc-grid">
+        <div class="toc-col">
+          <h3 class="toc-col-title">§ 01 // SECTIONS</h3>
+          <ul id="toc-categories" class="toc-list"></ul>
+        </div>
+
+        <div class="toc-col">
+          <h3 class="toc-col-title">§ 02 // QUICK CUTS</h3>
+          <ul id="toc-filters" class="toc-list"></ul>
+        </div>
+
+        <div class="toc-col">
+          <h3 class="toc-col-title">§ 03 // COLOPHON</h3>
+          <p class="colophon-text">
+            {safe_title} tracks open builders' opportunities across software, competitive programming, gaming, and venture pitch stages. Updated weekly on Mondays at 08:00 WAT.
+          </p>
+          <a class="top-anchor" href="#top">↑ BACK TO TOP</a>
+        </div>
+      </div>
+
+      <div class="toc-bottom">
+        <span>{safe_title}</span>
+        <span>LAST REFRESH // {safe_updated}</span>
+      </div>
     </footer>
   </div>
 
@@ -1471,7 +2070,8 @@ def render_webpage_html(
       const EVENTS = JSON.parse(document.getElementById("events-data").textContent || "[]");
       const CATEGORIES = JSON.parse(document.getElementById("categories-data").textContent || "[]");
       const SAVED_KEY = "hacksearch_saved_events_v1";
-      const THEME_KEY = "hacksearch_theme_v1";
+      const THEME_KEY = "hacksearch_theme_v3";
+      const VIEW_KEY = "hacksearch_view_v1";
 
       let savedIds = new Set();
       try {{
@@ -1482,6 +2082,7 @@ def render_webpage_html(
         query: "",
         category: "All",
         chip: "all",
+        view: localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid",
       }};
 
       const elGrid = document.getElementById("events-grid");
@@ -1490,6 +2091,10 @@ def render_webpage_html(
       const elSearch = document.getElementById("search-input");
       const elCount = document.getElementById("results-count");
       const elThemeBtn = document.getElementById("theme-toggle");
+      const elGridBtn = document.getElementById("view-grid-btn");
+      const elListBtn = document.getElementById("view-list-btn");
+      const elTocCats = document.getElementById("toc-categories");
+      const elTocFilters = document.getElementById("toc-filters");
 
       function esc(str) {{
         return String(str ?? "")
@@ -1500,25 +2105,54 @@ def render_webpage_html(
           .replace(/'/g, "&#39;");
       }}
 
+      function pad2(n) {{
+        return String(n).padStart(2, "0");
+      }}
+
       function applyTheme(theme) {{
         if (theme === "light") {{
           document.documentElement.setAttribute("data-theme", "light");
-          elThemeBtn.textContent = "🌙 Dark Mode";
+          elThemeBtn.textContent = "INK";
         }} else {{
           document.documentElement.removeAttribute("data-theme");
-          elThemeBtn.textContent = "☀️ Light Mode";
+          elThemeBtn.textContent = "PAPER";
         }}
       }}
 
-      const storedTheme = localStorage.getItem(THEME_KEY);
-      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
-      applyTheme(storedTheme || (prefersLight ? "light" : "dark"));
+      applyTheme(localStorage.getItem(THEME_KEY) || "dark");
 
       elThemeBtn.addEventListener("click", () => {{
         const isLight = document.documentElement.getAttribute("data-theme") === "light";
         const next = isLight ? "dark" : "light";
         localStorage.setItem(THEME_KEY, next);
         applyTheme(next);
+      }});
+
+      function applyView(view) {{
+        state.view = view;
+        localStorage.setItem(VIEW_KEY, view);
+        elGrid.classList.toggle("view-grid", view === "grid");
+        elGrid.classList.toggle("view-list", view === "list");
+        elGridBtn.classList.toggle("active", view === "grid");
+        elListBtn.classList.toggle("active", view === "list");
+      }}
+
+      elGridBtn.addEventListener("click", () => applyView("grid"));
+      elListBtn.addEventListener("click", () => applyView("list"));
+
+      document.addEventListener("keydown", e => {{
+        if (e.key === "/" && document.activeElement !== elSearch && !e.metaKey && !e.ctrlKey) {{
+          e.preventDefault();
+          elSearch.focus();
+        }} else if (e.key === "Escape" && document.activeElement === elSearch) {{
+          if (elSearch.value) {{
+            elSearch.value = "";
+            state.query = "";
+            renderGrid();
+          }} else {{
+            elSearch.blur();
+          }}
+        }}
       }});
 
       function persistSaved() {{
@@ -1542,43 +2176,54 @@ def render_webpage_html(
         return q.split(/\\s+/).every(token => hay.includes(token));
       }}
 
-      function renderTabs() {{
+      function getCategoryCounts() {{
         const counts = {{ All: EVENTS.length }};
         for (const ev of EVENTS) {{
           counts[ev.category] = (counts[ev.category] || 0) + 1;
         }}
-        const tabs = [{{ name: "All", emoji: "🌐" }}, ...CATEGORIES];
+        return counts;
+      }}
+
+      function renderTabs() {{
+        const counts = getCategoryCounts();
+        const tabs = [{{ name: "All", short: "All" }}, ...CATEGORIES];
         elTabs.innerHTML = tabs
-          .map(t => {{
+          .map((t, i) => {{
             const active = state.category === t.name ? "active" : "";
             const c = counts[t.name] || 0;
-            return `<button type="button" class="tab-btn ${{active}}" data-cat="${{esc(t.name)}}">${{esc(t.emoji)}} ${{esc(t.name)}} <span class="count-pill">${{c}}</span></button>`;
+            return `<button type="button" role="tab" aria-selected="${{state.category === t.name}}" class="tab-btn ${{active}}" data-cat="${{esc(t.name)}}"><span><span class="tab-num">${{pad2(i + 1)}}</span>${{esc(t.short)}}</span><span class="tab-count">${{pad2(c)}}</span></button>`;
+          }})
+          .join("");
+
+        elTocCats.innerHTML = tabs
+          .map((t, i) => {{
+            const c = counts[t.name] || 0;
+            return `<li><button type="button" class="toc-link" data-toc-cat="${{esc(t.name)}}"><span>${{pad2(i + 1)}} · ${{esc(t.short)}}</span><span class="toc-dots"></span><span>${{pad2(c)}}</span></button></li>`;
           }})
           .join("");
       }}
 
       function renderChips() {{
         const chipDefs = [
-          {{ id: "all", label: "All Statuses" }},
-          {{ id: "new", label: "✨ New This Week", count: EVENTS.filter(e => e.is_new).length }},
-          {{ id: "closing", label: "⏰ Closing Soon", count: EVENTS.filter(e => e.status === "Closing Soon").length }},
-          {{ id: "africa", label: "🌍 Nigeria & Africa", count: EVENTS.filter(e => e.is_africa).length }},
-          {{ id: "online", label: "💻 Online", count: EVENTS.filter(e => e.event_format === "Online").length }},
-          {{ id: "saved", label: "★ Saved", count: EVENTS.filter(e => savedIds.has(e.id)).length }},
+          {{ id: "all", label: "All" }},
+          {{ id: "new", label: "New", count: EVENTS.filter(e => e.is_new).length }},
+          {{ id: "closing", label: "Closing Soon", count: EVENTS.filter(e => e.status === "Closing Soon").length }},
+          {{ id: "africa", label: "Nigeria & Africa", count: EVENTS.filter(e => e.is_africa).length }},
+          {{ id: "online", label: "Online", count: EVENTS.filter(e => e.event_format === "Online").length }},
+          {{ id: "saved", label: "Saved", count: EVENTS.filter(e => savedIds.has(e.id)).length }},
         ];
         elChips.innerHTML = chipDefs
           .map(ch => {{
             const active = state.chip === ch.id ? "active" : "";
-            const pill = typeof ch.count === "number" ? `<span class="count-pill">${{ch.count}}</span>` : "";
-            return `<button type="button" class="chip-btn ${{active}}" data-chip="${{ch.id}}">${{ch.label}} ${{pill}}</button>`;
+            const countTxt = typeof ch.count === "number" ? `[${{pad2(ch.count)}}]` : "";
+            return `<button type="button" class="chip-btn ${{active}}" data-chip="${{ch.id}}">${{ch.label}} ${{countTxt}}</button>`;
           }})
           .join("");
-      }}
 
-      function statusBadgeClass(status) {{
-        if (status === "Closing Soon") return "badge-closing";
-        if (status === "Ongoing") return "badge-ongoing";
-        return "badge-open";
+        elTocFilters.innerHTML = chipDefs
+          .filter(ch => ch.id !== "all")
+          .map(ch => `<li><button type="button" class="toc-link" data-toc-chip="${{ch.id}}"><span>${{ch.label}}</span><span class="toc-dots"></span><span>${{pad2(ch.count)}}</span></button></li>`)
+          .join("");
       }}
 
       function renderGrid() {{
@@ -1589,50 +2234,56 @@ def render_webpage_html(
           return matchesQuery(ev, q);
         }});
 
-        elCount.textContent = `Showing ${{filtered.length}} of ${{EVENTS.length}} active opportunities`;
+        elCount.textContent = `SHOWING ${{pad2(filtered.length)}} OF ${{pad2(EVENTS.length)}}`;
 
         if (!filtered.length) {{
           elGrid.innerHTML = `
-            <div class="empty-state" style="grid-column: 1 / -1;">
-              <strong>No matching opportunities found.</strong>
-              <p style="margin:6px 0 0;">Try clearing your search or switching category/filter tabs.</p>
+            <div class="empty-state">
+              <h3>Nothing in this cut.</h3>
+              <p>NO ENTRIES MATCH YOUR ACTIVE QUERY OR FILTER SELECTION.</p>
+              <button type="button" class="reset-btn" id="reset-filters-btn">RESET FILTERS</button>
             </div>`;
           return;
         }}
 
         elGrid.innerHTML = filtered
-          .map(ev => {{
+          .map((ev, idx) => {{
             const isSaved = savedIds.has(ev.id);
-            const newBadge = ev.is_new
-              ? '<span class="badge badge-new">NEW</span>'
-              : '<span class="badge badge-still">STILL OPEN</span>';
-            const statusBadge = `<span class="badge ${{statusBadgeClass(ev.status)}}">${{esc(ev.status)}}</span>`;
+            const saveLabel = isSaved ? "SAVED" : "SAVE";
+            const newTag = ev.is_new ? '<span class="stamp-new">NEW</span>' : "";
+            const statusCls = ev.status === "Closing Soon" ? "closing" : "";
             const summaryHtml = ev.summary ? `<p class="card-summary">${{esc(ev.summary)}}</p>` : "";
+            const leadCls = idx === 0 && filtered.length > 2 ? "is-lead" : "";
             return `
-              <article class="card">
-                <div>
+              <article class="card ${{leadCls}}">
+                <div class="card-body">
                   <div class="card-header">
-                    <div class="badges">${{newBadge}}${{statusBadge}}</div>
-                    <button
-                      type="button"
-                      class="star-btn ${{isSaved ? "saved" : ""}}"
-                      data-save-id="${{esc(ev.id)}}"
-                      title="${{isSaved ? "Remove bookmark" : "Bookmark event"}}"
-                      aria-label="${{isSaved ? "Remove bookmark" : "Bookmark event"}}"
-                    >${{isSaved ? "★" : "☆"}}</button>
+                    <div class="index-cluster">
+                      <span class="idx-num">${{pad2(idx + 1)}}</span>
+                      <span class="cat-tag">${{esc(ev.category_short)}}</span>
+                      ${{newTag}}
+                      <span class="stamp-status ${{statusCls}}">${{esc(ev.status)}}</span>
+                    </div>
+                    <button type="button" class="save-btn ${{isSaved ? "saved" : ""}}" data-save-id="${{esc(ev.id)}}">${{saveLabel}}</button>
                   </div>
-                  <div class="card-cat" style="margin-top:10px;">${{esc(ev.emoji)}} ${{esc(ev.category)}}</div>
                   <h2 class="card-title">
                     <a href="${{esc(ev.url)}}" target="_blank" rel="noopener noreferrer">${{esc(ev.name)}}</a>
                   </h2>
-                  <div class="card-meta">
-                    <div>📅 ${{esc(ev.dates_line)}}</div>
-                    <div>📍 ${{esc(ev.event_format)}} · ${{esc(ev.location)}}</div>
-                  </div>
                   ${{summaryHtml}}
                 </div>
-                <div class="card-footer">
-                  <a class="cta-link" href="${{esc(ev.url)}}" target="_blank" rel="noopener noreferrer">View / Register &rarr;</a>
+                <div class="card-bottom">
+                  <div class="meta-table">
+                    <div class="meta-row">
+                      <span class="meta-key">WHEN</span>
+                      <span class="meta-val" title="${{esc(ev.dates_line)}}">${{esc(ev.dates_line)}}</span>
+                    </div>
+                    <div class="meta-row">
+                      <span class="meta-key">WHERE</span>
+                      <span class="meta-val" title="${{esc(ev.event_format)}} · ${{esc(ev.location)}}">${{esc(ev.event_format)}} · ${{esc(ev.location)}}</span>
+                    </div>
+                  </div>
+                  <button type="button" class="save-btn list-save-btn ${{isSaved ? "saved" : ""}}" data-save-id="${{esc(ev.id)}}">${{saveLabel}}</button>
+                  <a class="cta-link" href="${{esc(ev.url)}}" target="_blank" rel="noopener noreferrer">REGISTER ↗</a>
                 </div>
               </article>
             `;
@@ -1656,12 +2307,44 @@ def render_webpage_html(
         renderGrid();
       }});
 
+      elTocCats.addEventListener("click", e => {{
+        const btn = e.target.closest("[data-toc-cat]");
+        if (!btn) return;
+        state.category = btn.getAttribute("data-toc-cat");
+        state.chip = "all";
+        renderTabs();
+        renderChips();
+        renderGrid();
+        window.scrollTo({{ top: 0, behavior: "smooth" }});
+      }});
+
+      elTocFilters.addEventListener("click", e => {{
+        const btn = e.target.closest("[data-toc-chip]");
+        if (!btn) return;
+        state.category = "All";
+        state.chip = btn.getAttribute("data-toc-chip");
+        renderTabs();
+        renderChips();
+        renderGrid();
+        window.scrollTo({{ top: 0, behavior: "smooth" }});
+      }});
+
       elSearch.addEventListener("input", e => {{
         state.query = e.target.value;
         renderGrid();
       }});
 
       elGrid.addEventListener("click", e => {{
+        if (e.target.id === "reset-filters-btn") {{
+          state.query = "";
+          state.category = "All";
+          state.chip = "all";
+          elSearch.value = "";
+          renderTabs();
+          renderChips();
+          renderGrid();
+          return;
+        }}
         const btn = e.target.closest("[data-save-id]");
         if (!btn) return;
         const id = btn.getAttribute("data-save-id");
@@ -1675,6 +2358,7 @@ def render_webpage_html(
         renderGrid();
       }});
 
+      applyView(state.view);
       renderTabs();
       renderChips();
       renderGrid();
