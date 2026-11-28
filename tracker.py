@@ -18,6 +18,8 @@ Uses:
 from __future__ import annotations
 
 import argparse
+import calendar
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 import html
@@ -756,8 +758,437 @@ def extract_events_with_gemini(
             )
         )
 
-    logger.info("Validated %d active, deduplicated events.", len(valid_events))
+    logger.info("Extracted %d candidate events from search snippets.", len(valid_events))
     return valid_events
+
+
+# ---------------------------------------------------------------------------
+# Live Webpage Verification & Deterministic Date Filtering
+# ---------------------------------------------------------------------------
+
+VERIFY_EVENTS_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "verdicts": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "index": {"type": "integer"},
+                    "is_active": {
+                        "type": "boolean",
+                        "description": (
+                            "True ONLY if the event is verified upcoming or currently open for "
+                            "registration/participation as of today. False if ended, closed, "
+                            "winners announced, past edition, or undated/unverifiable."
+                        ),
+                    },
+                    "start_date": {
+                        "type": "string",
+                        "description": "Exact ISO YYYY-MM-DD if found, else 'TBA' or ''.",
+                    },
+                    "end_date": {
+                        "type": "string",
+                        "description": "Exact ISO YYYY-MM-DD if found, else ''.",
+                    },
+                    "registration_deadline": {
+                        "type": "string",
+                        "description": "Exact ISO YYYY-MM-DD if found, else ''.",
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": ["Open", "Ongoing", "Closing Soon"],
+                    },
+                    "reason": {
+                        "type": "string",
+                        "description": "Brief 5-12 word justification citing date or status on page.",
+                    },
+                },
+                "required": [
+                    "index",
+                    "is_active",
+                    "start_date",
+                    "end_date",
+                    "registration_deadline",
+                    "status",
+                    "reason",
+                ],
+            },
+        }
+    },
+    "required": ["verdicts"],
+}
+
+_BROWSER_HEADERS: dict[str, str] = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+
+def _extract_visible_text(raw_html: str, max_chars: int = 2400) -> str:
+    """Strip scripts/styles/tags from HTML and return a compact readable text excerpt."""
+    title_match = re.search(r"<title[^>]*>(.*?)</title>", raw_html, re.I | re.S)
+    title = html.unescape(re.sub(r"\s+", " ", title_match.group(1))).strip() if title_match else ""
+
+    cleaned = re.sub(r"(?is)<(script|style|noscript|svg|iframe|head)[^>]*>.*?</\1>", " ", raw_html)
+    cleaned = re.sub(r"(?s)<!--.*?-->", " ", cleaned)
+    cleaned = re.sub(r"<[^>]+>", " ", cleaned)
+    cleaned = html.unescape(cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+
+    combined = f"TITLE: {title} | BODY: {cleaned}" if title else cleaned
+    return combined[:max_chars]
+
+
+def _fetch_page_excerpt(url: str, timeout: int = 9) -> tuple[int, str]:
+    """
+    Fetch a candidate event page and return (http_status, visible_text_excerpt).
+    Returns (0, error_message) on network failure.
+    """
+    try:
+        resp = requests.get(
+            url,
+            headers=_BROWSER_HEADERS,
+            timeout=timeout,
+            allow_redirects=True,
+            stream=True,
+        )
+        status_code = resp.status_code
+        if status_code in {404, 410}:
+            resp.close()
+            return status_code, ""
+        # Read at most 140 KB to stay fast and memory-safe
+        chunks: list[bytes] = []
+        total = 0
+        for chunk in resp.iter_content(chunk_size=16384):
+            chunks.append(chunk)
+            total += len(chunk)
+            if total >= 140_000:
+                break
+        resp.close()
+        raw_bytes = b"".join(chunks)
+        encoding = resp.encoding or "utf-8"
+        text_html = raw_bytes.decode(encoding, errors="replace")
+        return status_code, _extract_visible_text(text_html)
+    except requests.RequestException as exc:
+        return 0, f"FETCH_ERROR: {exc}"
+
+
+def parse_flexible_date(raw: str, prefer_end_of_month: bool = False) -> date | None:
+    """
+    Parse common date strings (YYYY-MM-DD, 'Nov 30, 2026', '30 Nov 2026', 'November 2026')
+    into a `datetime.date`. Returns None for empty / 'TBA' / unparseable values.
+    """
+    if not raw:
+        return None
+    s = raw.strip()
+    if not s or s.upper() in {"TBA", "TBD", "N/A", "NONE", "UNKNOWN"}:
+        return None
+
+    # 1. Leading ISO date (handles '2026-11-30' and '2026-11-30 14:00 UTC')
+    iso_match = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", s)
+    if iso_match:
+        try:
+            return date(int(iso_match.group(1)), int(iso_match.group(2)), int(iso_match.group(3)))
+        except ValueError:
+            pass
+
+    # Clean ordinal suffixes like '1st', '2nd', '3rd', '28th'
+    s_clean = re.sub(r"\b(\d{1,2})(?:st|nd|rd|th)\b", r"\1", s, flags=re.I)
+
+    # 2. Month Day, Year / Day Month Year
+    for fmt in (
+        "%B %d, %Y",
+        "%b %d, %Y",
+        "%B %d %Y",
+        "%b %d %Y",
+        "%d %B %Y",
+        "%d %b %Y",
+        "%d %B, %Y",
+        "%d %b, %Y",
+    ):
+        # Extract date-like substring if extra time/text follows
+        try:
+            return datetime.strptime(s_clean, fmt).date()
+        except ValueError:
+            continue
+
+    m_mdy = re.search(r"\b([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})\b", s_clean)
+    if m_mdy:
+        for fmt in ("%B %d %Y", "%b %d %Y"):
+            try:
+                return datetime.strptime(
+                    f"{m_mdy.group(1)} {m_mdy.group(2)} {m_mdy.group(3)}", fmt
+                ).date()
+            except ValueError:
+                continue
+
+    m_dmy = re.search(r"\b(\d{1,2})\s+([A-Za-z]{3,9}),?\s+(\d{4})\b", s_clean)
+    if m_dmy:
+        for fmt in ("%d %B %Y", "%d %b %Y"):
+            try:
+                return datetime.strptime(
+                    f"{m_dmy.group(1)} {m_dmy.group(2)} {m_dmy.group(3)}", fmt
+                ).date()
+            except ValueError:
+                continue
+
+    # 3. Month Year (e.g. 'November 2026')
+    m_my = re.search(r"\b([A-Za-z]{3,9})\s+(\d{4})\b", s_clean)
+    if m_my:
+        for fmt in ("%B %Y", "%b %Y"):
+            try:
+                dt = datetime.strptime(f"{m_my.group(1)} {m_my.group(2)}", fmt).date()
+                if prefer_end_of_month:
+                    last_day = calendar.monthrange(dt.year, dt.month)[1]
+                    return date(dt.year, dt.month, last_day)
+                return dt
+            except ValueError:
+                continue
+
+    return None
+
+
+def enforce_date_rules(
+    events: list[EventItem],
+    today: date,
+    logger: logging.Logger,
+) -> list[EventItem]:
+    """
+    Deterministically filter out expired or undated events and recompute
+    `Closing Soon` / `Ongoing` / `Open` statuses from parsed dates.
+    """
+    kept: list[EventItem] = []
+
+    for ev in events:
+        start_dt = parse_flexible_date(ev.start_date, prefer_end_of_month=False)
+        end_dt = parse_flexible_date(ev.end_date, prefer_end_of_month=True)
+        due_dt = parse_flexible_date(ev.registration_deadline, prefer_end_of_month=True)
+
+        # Hard drop if registration deadline has passed
+        if due_dt is not None and due_dt < today:
+            logger.info("Dropped expired (deadline %s < %s): %s", due_dt, today, ev.name)
+            continue
+
+        # Hard drop if end date has passed
+        if end_dt is not None and end_dt < today:
+            logger.info("Dropped expired (end %s < %s): %s", end_dt, today, ev.name)
+            continue
+
+        # Hard drop if start date passed and there is no future end/deadline date
+        if end_dt is None and due_dt is None and start_dt is not None and start_dt < today:
+            logger.info(
+                "Dropped likely finished (start %s < %s, no end/deadline): %s",
+                start_dt,
+                today,
+                ev.name,
+            )
+            continue
+
+        # Hard drop if NO verifiable date exists at all (prevents stale TBA pages)
+        if start_dt is None and end_dt is None and due_dt is None:
+            logger.info("Dropped undated/TBA event (no verifiable date): %s", ev.name)
+            continue
+
+        # Normalize ISO strings when parsed cleanly so client-side JS can also guard expiry
+        if start_dt is not None and ev.start_date.upper() == "TBA":
+            ev.start_date = start_dt.isoformat()
+        if end_dt is not None and not re.match(r"^\d{4}-\d{2}-\d{2}$", ev.end_date):
+            ev.end_date = end_dt.isoformat()
+        if due_dt is not None and not re.match(r"^\d{4}-\d{2}-\d{2}$", ev.registration_deadline):
+            ev.registration_deadline = due_dt.isoformat()
+
+        # Deterministically compute accurate status
+        if due_dt is not None and 0 <= (due_dt - today).days <= 7:
+            ev.status = "Closing Soon"
+        elif end_dt is not None and 0 <= (end_dt - today).days <= 7:
+            ev.status = "Closing Soon"
+        elif start_dt is not None and end_dt is not None and start_dt <= today <= end_dt:
+            ev.status = "Ongoing"
+        elif start_dt is not None and 0 <= (start_dt - today).days <= 7:
+            ev.status = "Closing Soon"
+        else:
+            ev.status = "Open"
+
+        kept.append(ev)
+
+    logger.info(
+        "Date guard kept %d/%d events (dropped %d expired/undated).",
+        len(kept),
+        len(events),
+        len(events) - len(kept),
+    )
+    return kept
+
+
+_CLOSED_PAGE_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bregistration\s+(?:is\s+now\s+|has\s+|is\s+)?closed\b", re.I),
+    re.compile(r"\bapplications?\s+(?:are\s+now\s+|have\s+|are\s+)?closed\b", re.I),
+    re.compile(r"\bsubmissions?\s+(?:are\s+now\s+|have\s+|are\s+)?closed\b", re.I),
+    re.compile(r"\b(?:this\s+)?(?:hackathon|competition|contest|event|tournament)\s+has\s+ended\b", re.I),
+    re.compile(r"\bwinners?\s+(?:have\s+been\s+)?announced\b", re.I),
+)
+
+
+def _has_closed_signal(excerpt: str) -> str | None:
+    """Return matched closed-event phrase if the live page explicitly says it ended/closed."""
+    for pat in _CLOSED_PAGE_PATTERNS:
+        m = pat.search(excerpt)
+        if m:
+            return m.group(0)
+    return None
+
+
+def verify_events_live(
+    candidates: list[EventItem],
+    config: Config,
+    now_wat: datetime,
+    logger: logging.Logger,
+) -> list[EventItem]:
+    """
+    Fetch each candidate event's live webpage and verify with Gemini that
+    registration/participation is actually open and extract exact dates.
+    """
+    if not candidates:
+        return []
+
+    logger.info("Fetching live pages for %d candidate events...", len(candidates))
+    page_results: dict[int, tuple[int, str]] = {}
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        future_map = {
+            pool.submit(_fetch_page_excerpt, ev.url): idx
+            for idx, ev in enumerate(candidates)
+        }
+        for fut in as_completed(future_map):
+            idx = future_map[fut]
+            try:
+                page_results[idx] = fut.result()
+            except Exception as exc:  # noqa: BLE001
+                page_results[idx] = (0, f"FETCH_ERROR: {exc}")
+
+    # Build verification payload (skip 404/410 dead links and explicit closed pages immediately)
+    to_verify: list[dict[str, Any]] = []
+    for idx, ev in enumerate(candidates):
+        status_code, excerpt = page_results.get(idx, (0, ""))
+        if status_code in {404, 410}:
+            logger.info("Dropped dead link (HTTP %d): %s (%s)", status_code, ev.name, ev.url)
+            continue
+        closed_hit = _has_closed_signal(excerpt)
+        if closed_hit:
+            logger.info("Dropped closed page ('%s'): %s", closed_hit, ev.name)
+            continue
+        to_verify.append(
+            {
+                "index": idx,
+                "name": ev.name,
+                "url": ev.url,
+                "initial_start": ev.start_date,
+                "initial_end": ev.end_date,
+                "initial_deadline": ev.registration_deadline,
+                "http_status": status_code,
+                "live_page_excerpt": excerpt[:1000],
+            }
+        )
+
+    if not to_verify:
+        return []
+
+    today_iso = now_wat.strftime("%Y-%m-%d")
+    today_human = now_wat.strftime("%A, %B %d, %Y (%Z)")
+
+    verify_system = (
+        "You are a strict fact-checking verifier for an event directory. "
+        f"Today's date is {today_human} ({today_iso}).\n\n"
+        "For each candidate event, inspect its `live_page_excerpt` and decide whether it is "
+        "ACTUALLY active/upcoming right now:\n"
+        "1. Set `is_active = false` if the page indicates the event has ended, registration/applications "
+        "are closed, submissions are closed, winners were announced, it refers to a past date/edition "
+        f"(before {today_iso}), or it is a generic homepage with no concrete upcoming edition.\n"
+        "2. Set `is_active = false` if the page has NO verifiable future date (start, end, or deadline) "
+        f"on or after {today_iso} — do NOT guess 'Open' for undated or 'TBA' pages.\n"
+        "3. If `http_status` is 403/0 (blocked/unfetchable), ONLY set `is_active = true` if the "
+        f"initial dates already contain a concrete date on or after {today_iso}; otherwise set `is_active = false`.\n"
+        "4. Extract exact ISO `YYYY-MM-DD` dates from the live page whenever present."
+    )
+
+    verify_prompt = (
+        f"Today: {today_iso}\n"
+        f"Verify these {len(to_verify)} candidate events strictly using their live page excerpts:\n\n"
+        f"{json.dumps(to_verify, ensure_ascii=False)}"
+    )
+
+    client = genai.Client(api_key=config.gemini_api_key, http_options={"timeout": 45_000})
+    models_to_try = [config.gemini_model]
+    if config.gemini_fallback_model and config.gemini_fallback_model != config.gemini_model:
+        models_to_try.append(config.gemini_fallback_model)
+
+    verdict_payload: dict[str, Any] | None = None
+    for model_name in models_to_try:
+        try:
+            logger.info("Verifying %d live pages with Gemini (%s)...", len(to_verify), model_name)
+            interaction = client.interactions.create(
+                model=model_name,
+                system_instruction=verify_system,
+                input=verify_prompt,
+                response_format={
+                    "type": "text",
+                    "mime_type": "application/json",
+                    "schema": VERIFY_EVENTS_SCHEMA,
+                },
+                generation_config={"thinking_level": "low"},
+                store=False,
+            )
+            if interaction.output_text:
+                verdict_payload = _parse_json_response(interaction.output_text)
+                break
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Live verification call failed (%s): %s", model_name, exc)
+
+    if verdict_payload is None:
+        logger.warning("Live verification unavailable; falling back to deterministic date guard only.")
+        return enforce_date_rules(candidates, today=now_wat.date(), logger=logger)
+
+    verified: list[EventItem] = []
+    verdicts_by_idx = {
+        int(v["index"]): v
+        for v in verdict_payload.get("verdicts", [])
+        if isinstance(v, dict) and "index" in v
+    }
+
+    for item in to_verify:
+        idx = item["index"]
+        ev = candidates[idx]
+        v = verdicts_by_idx.get(idx)
+        if not v:
+            continue
+        reason = str(v.get("reason", "")).strip()
+        if not v.get("is_active", False):
+            logger.info("Live verifier rejected '%s': %s", ev.name, reason)
+            continue
+
+        # Update dates with freshly verified values from live page
+        new_start = str(v.get("start_date", "")).strip()
+        new_end = str(v.get("end_date", "")).strip()
+        new_due = str(v.get("registration_deadline", "")).strip()
+        if new_start:
+            ev.start_date = new_start
+        if new_end:
+            ev.end_date = new_end
+        if new_due:
+            ev.registration_deadline = new_due
+        new_status = str(v.get("status", "")).strip()
+        if new_status in VALID_STATUSES:
+            ev.status = new_status
+
+        logger.info("Live verifier confirmed '%s': %s", ev.name, reason)
+        verified.append(ev)
+
+    return enforce_date_rules(verified, today=now_wat.date(), logger=logger)
 
 
 # ---------------------------------------------------------------------------
@@ -1981,19 +2412,19 @@ def render_webpage_html(
       <div class="masthead-right" aria-label="Directory metrics">
         <div class="ledger-cell cutout">
           <span class="ledger-label">01 // ACTIVE</span>
-          <span class="ledger-num">{len(events):02d}</span>
+          <span id="stat-active" class="ledger-num">{len(events):02d}</span>
         </div>
         <div class="ledger-cell">
           <span class="ledger-label">02 // NEW THIS WK</span>
-          <span class="ledger-num">{new_count:02d}</span>
+          <span id="stat-new" class="ledger-num">{new_count:02d}</span>
         </div>
         <div class="ledger-cell">
           <span class="ledger-label">03 // CLOSING SOON</span>
-          <span class="ledger-num">{closing_count:02d}</span>
+          <span id="stat-closing" class="ledger-num">{closing_count:02d}</span>
         </div>
         <div class="ledger-cell">
           <span class="ledger-label">04 // NG &amp; AFRICA</span>
-          <span class="ledger-num">{africa_count:02d}</span>
+          <span id="stat-africa" class="ledger-num">{africa_count:02d}</span>
         </div>
       </div>
     </header>
@@ -2067,11 +2498,59 @@ def render_webpage_html(
   <script id="categories-data" type="application/json">{safe_categories_json}</script>
   <script>
     (() => {{
-      const EVENTS = JSON.parse(document.getElementById("events-data").textContent || "[]");
+      const RAW_EVENTS = JSON.parse(document.getElementById("events-data").textContent || "[]");
       const CATEGORIES = JSON.parse(document.getElementById("categories-data").textContent || "[]");
       const SAVED_KEY = "hacksearch_saved_events_v1";
       const THEME_KEY = "hacksearch_theme_v3";
       const VIEW_KEY = "hacksearch_view_v1";
+
+      // Real-time client-side expiry guard so ended events hide automatically mid-week
+      function parseIsoDate(s) {{
+        if (!s || typeof s !== "string") return null;
+        const m = s.match(/^(\\d{{4}})-(\\d{{2}})-(\\d{{2}})/);
+        if (!m) return null;
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      }}
+
+      const nowLocal = new Date();
+      const todayStart = new Date(nowLocal.getFullYear(), nowLocal.getMonth(), nowLocal.getDate());
+      const msPerDay = 86400000;
+
+      const EVENTS = RAW_EVENTS.filter(ev => {{
+        const due = parseIsoDate(ev.registration_deadline);
+        const end = parseIsoDate(ev.end_date);
+        const start = parseIsoDate(ev.start_date);
+        if (due && due < todayStart) return false;
+        if (end && end < todayStart) return false;
+        if (!due && !end && start && start < todayStart) return false;
+        return true;
+      }}).map(ev => {{
+        const due = parseIsoDate(ev.registration_deadline);
+        const end = parseIsoDate(ev.end_date);
+        const start = parseIsoDate(ev.start_date);
+        const copy = {{ ...ev }};
+        const daysUntil = dt => (dt ? Math.round((dt - todayStart) / msPerDay) : null);
+        const dDue = daysUntil(due);
+        const dEnd = daysUntil(end);
+        const dStart = daysUntil(start);
+        if ((dDue !== null && dDue >= 0 && dDue <= 7) || (dEnd !== null && dEnd >= 0 && dEnd <= 7)) {{
+          copy.status = "Closing Soon";
+        }} else if (start && end && start <= todayStart && todayStart <= end) {{
+          copy.status = "Ongoing";
+        }} else if (dStart !== null && dStart >= 0 && dStart <= 7) {{
+          copy.status = "Closing Soon";
+        }}
+        return copy;
+      }});
+
+      const setStat = (id, val) => {{
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(val).padStart(2, "0");
+      }};
+      setStat("stat-active", EVENTS.length);
+      setStat("stat-new", EVENTS.filter(e => e.is_new).length);
+      setStat("stat-closing", EVENTS.filter(e => e.status === "Closing Soon").length);
+      setStat("stat-africa", EVENTS.filter(e => e.is_africa).length);
 
       let savedIds = new Set();
       try {{
@@ -2429,9 +2908,15 @@ def main(argv: list[str] | None = None) -> int:
         logger.error("Web search returned 0 results across all queries.")
         return 1
 
-    # 2. Extract, verify, and deduplicate with Gemini
-    events = extract_events_with_gemini(
+    # 2. Extract candidate events from snippets, then verify each live webpage & dates
+    candidates = extract_events_with_gemini(
         raw_results=raw_results,
+        config=config,
+        now_wat=now_wat,
+        logger=logger,
+    )
+    events = verify_events_live(
+        candidates=candidates,
         config=config,
         now_wat=now_wat,
         logger=logger,
