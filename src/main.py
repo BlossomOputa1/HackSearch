@@ -7,10 +7,14 @@ import logging
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 from src.config import Config
+from src.models import Event
+from src.pipeline.alerts import evaluate_health
 from src.pipeline.enrich import extract_candidates
-from src.pipeline.rules import apply_rules
+from src.pipeline.report import RunReport, SourceStat
+from src.pipeline.rules import apply_rules_detailed
 from src.pipeline.verify import verify_candidates
 from src.render.site import build_static_site, render_plain_text
 from src.sources.search import collect_search_results
@@ -66,6 +70,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Override output directory for static build (defaults to DIST_DIR or `dist`).",
     )
     parser.add_argument(
+        "--report",
+        type=Path,
+        default=Path(".run_report.json"),
+        help="Path to write JSON run telemetry for post-run alerting.",
+    )
+    parser.add_argument(
+        "--summary-file",
+        type=Path,
+        default=None,
+        help="Optional Markdown file path for run summary (defaults to $GITHUB_STEP_SUMMARY).",
+    )
+    parser.add_argument(
         "--save-preview",
         type=Path,
         default=None,
@@ -74,33 +90,86 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def run_discovery(config: Config, store: EventStore, now: datetime, logger: logging.Logger):
+def _update_source_health(
+    source_health: dict[str, dict[str, Any]],
+    source_name: str,
+    fetched: int,
+    today_iso: str,
+    error: str | None = None,
+) -> SourceStat:
+    prev = source_health.get(source_name, {})
+    prev_zeros = int(prev.get("consecutive_zeros", 0))
+    if fetched > 0 and error is None:
+        zeros = 0
+        last_ok = today_iso
+    else:
+        zeros = prev_zeros + 1
+        last_ok = str(prev.get("last_ok") or "")
+    source_health[source_name] = {
+        "consecutive_zeros": zeros,
+        "last_ok": last_ok,
+        "last_error": error,
+    }
+    return SourceStat(name=source_name, fetched=fetched, consecutive_zeros=zeros, error=error)
+
+
+def run_discovery(
+    config: Config,
+    store: EventStore,
+    now: datetime,
+    report: RunReport,
+    source_health: dict[str, dict[str, Any]],
+    logger: logging.Logger,
+) -> list[Event]:
     config.validate_for_discovery()
+    today = now.date()
     existing = store.load(logger=logger)
-    raw_results = collect_search_results(config, today=now.date(), logger=logger)
+
+    search_err: str | None = None
+    try:
+        raw_results = collect_search_results(config, today=today, logger=logger)
+    except Exception as exc:  # noqa: BLE001 - fault boundary per NFR Reliability
+        logger.error("Web search source failed: %s", exc)
+        raw_results = []
+        search_err = str(exc)
+
+    stat = _update_source_health(
+        source_health, "web-search", len(raw_results), today.isoformat(), error=search_err
+    )
+    report.sources.append(stat)
+
     if not raw_results:
         logger.warning(
             "Discovery returned 0 raw results; preserving %d existing events.", len(existing)
         )
         return store.refresh_statuses(
             existing,
-            today=now.date(),
+            today=today,
             closing_window_days=config.closing_window_days,
             retention_days=config.retention_days,
             logger=logger,
+            report=report,
         )
 
     candidates = extract_candidates(raw_results, config=config, now=now, logger=logger)
-    candidates = apply_rules(candidates, logger=logger)
-    verified = verify_candidates(candidates, config=config, now=now, logger=logger)
-    verified = apply_rules(verified, logger=logger)
+    candidates, rejected_pre = apply_rules_detailed(candidates, today=today, logger=logger)
+    for ev, reason in rejected_pre:
+        report.record_drop(ev.name, ev.url, "rules", reason, ev.source)
+
+    verified = verify_candidates(candidates, config=config, now=now, logger=logger, report=report)
+    verified, rejected_post = apply_rules_detailed(verified, today=today, logger=logger)
+    for ev, reason in rejected_post:
+        report.record_drop(ev.name, ev.url, "rules", reason, ev.source)
+
+    stat.kept = len(verified)
     return store.merge(
         existing=existing,
         discovered=verified,
-        today=now.date(),
+        today=today,
         closing_window_days=config.closing_window_days,
         retention_days=config.retention_days,
         logger=logger,
+        report=report,
     )
 
 
@@ -113,7 +182,10 @@ def main(argv: list[str] | None = None) -> int:
     dist_dir = args.dist or config.dist_dir
     store = EventStore(store_path)
     now = datetime.now(tz=WAT)
+    now_iso = now.isoformat(timespec="seconds")
     mode_label = "discover" if args.discover else "refresh"
+    report = RunReport(mode=mode_label, timestamp=now_iso)
+    source_health = store.load_source_health(logger=logger)
 
     logger.info(
         "=== HackSearch v2.0 (%s, dry_run=%s, store=%s, dist=%s) ===",
@@ -125,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.discover:
-            events = run_discovery(config, store, now, logger)
+            events = run_discovery(config, store, now, report, source_health, logger)
         else:
             existing = store.load(logger=logger)
             events = store.refresh_statuses(
@@ -134,10 +206,22 @@ def main(argv: list[str] | None = None) -> int:
                 closing_window_days=config.closing_window_days,
                 retention_days=config.retention_days,
                 logger=logger,
+                report=report,
             )
     except ValueError as exc:
         logger.error("Configuration error: %s", exc)
+        report.healthy = False
+        report.health_reasons.append(str(exc))
+        report.save_json(args.report)
+        report.write_step_summary(args.summary_file)
         return 1
+
+    report.populate_counts(events, today=now.date(), new_window_days=config.new_window_days)
+    health = evaluate_health(step_outcome="success", report=report.to_dict())
+    report.healthy = health.healthy
+    report.health_reasons = list(health.reasons)
+    report.save_json(args.report)
+    report.write_step_summary(args.summary_file)
 
     build_static_site(
         events=events,
@@ -160,11 +244,12 @@ def main(argv: list[str] | None = None) -> int:
         logger.info("Dry run complete; %s was not modified.", store_path)
         return 0
 
-    store.save(events, updated_at=now.isoformat(timespec="seconds"))
+    store.save(events, updated_at=now_iso, source_health=source_health)
     logger.info(
-        "Saved %d events (%d active) to %s.",
+        "Saved %d events (%d active, %d dropped) to %s.",
         len(events),
-        sum(e.is_active for e in events),
+        report.active_count,
+        len(report.dropped),
         store_path,
     )
     return 0

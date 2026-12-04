@@ -6,9 +6,12 @@ import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import requests
+
+if TYPE_CHECKING:
+    from src.pipeline.report import RunReport
 
 from src.config import Config
 from src.models import Event
@@ -118,6 +121,7 @@ def verify_candidates(
     config: Config,
     now: datetime,
     logger: logging.Logger,
+    report: RunReport | None = None,
 ) -> list[Event]:
     if not candidates:
         return []
@@ -128,14 +132,22 @@ def verify_candidates(
     to_verify: list[dict[str, Any]] = []
     for idx, (event, (status, excerpt)) in enumerate(zip(candidates, pages, strict=True)):
         if status in {404, 410}:
-            logger.info("Dropped dead link (HTTP %d): %s", status, event.name)
+            reason = f"dead link (HTTP {status})"
+            logger.info("Dropped %s: %s", reason, event.name)
+            if report:
+                report.record_drop(event.name, event.url, "verify", reason, event.source)
             continue
         if excerpt.startswith("REJECTED"):
             logger.info("Dropped %s: %s", event.name, excerpt)
+            if report:
+                report.record_drop(event.name, event.url, "verify", excerpt, event.source)
             continue
         hit = closed_signal(excerpt)
         if hit:
-            logger.info("Dropped closed page ('%s'): %s", hit, event.name)
+            reason = f"closed signal on live page ('{hit}')"
+            logger.info("Dropped %s: %s", reason, event.name)
+            if report:
+                report.record_drop(event.name, event.url, "verify", reason, event.source)
             continue
         to_verify.append(
             {
@@ -180,11 +192,10 @@ def verify_candidates(
         event = candidates[item["index"]]
         verdict = verdicts.get(item["index"])
         if not verdict or not verdict.get("is_active"):
-            logger.info(
-                "Verifier rejected '%s': %s",
-                event.name,
-                (verdict or {}).get("reason", "no verdict"),
-            )
+            reason = str((verdict or {}).get("reason") or "rejected by live verifier")
+            logger.info("Verifier rejected '%s': %s", event.name, reason)
+            if report:
+                report.record_drop(event.name, event.url, "verify", reason, event.source)
             continue
         _apply_verdict(event, verdict)
         verified.append(event)

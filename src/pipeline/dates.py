@@ -7,11 +7,12 @@ import re
 from datetime import date, datetime
 
 _EMPTY_TOKENS = {"", "TBA", "TBD", "N/A", "NA", "NONE", "UNKNOWN", "NULL"}
-_ISO_RE = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+_ISO_RE = re.compile(r"(?<!\d)(\d{4})[-/](\d{2})[-/](\d{2})(?!\d)")
 _ORDINAL_RE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\b", re.I)
 _MDY_RE = re.compile(r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})\b")
 _DMY_RE = re.compile(r"\b(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b")
 _MY_RE = re.compile(r"\b([A-Za-z]{3,9})\.?\s+(\d{4})\b")
+_YEAR_RE = re.compile(r"\b(20\d{2})\b")
 
 
 def _strptime_any(text: str, formats: tuple[str, ...]) -> date | None:
@@ -24,9 +25,11 @@ def _strptime_any(text: str, formats: tuple[str, ...]) -> date | None:
 
 
 def parse_flexible_date(raw: str | date | None, prefer_end_of_month: bool = False) -> date | None:
-    """Parse ISO, 'Nov 30, 2026', '30 November 2026' or 'November 2026' into a date.
+    """Parse ISO ('YYYY-MM-DD' / 'YYYY/MM/DD' / ISO-8601), 'Nov 30, 2026', '30 Nov 2026',
+    or 'November 2026' into a `datetime.date`.
 
-    Month-only values resolve to the 1st (or the last day when `prefer_end_of_month`).
+    When a range like 'Dec 10 - Dec 14, 2026' is passed, `prefer_end_of_month=True`
+    picks the end of the range while `False` picks the start.
     Returns None for empty / TBA / unparseable values.
     """
     if raw is None:
@@ -37,14 +40,43 @@ def parse_flexible_date(raw: str | date | None, prefer_end_of_month: bool = Fals
     if text.upper() in _EMPTY_TOKENS:
         return None
 
-    iso = _ISO_RE.search(text)
-    if iso:
+    iso_matches = list(_ISO_RE.finditer(text))
+    if iso_matches:
+        chosen = iso_matches[-1] if prefer_end_of_month and len(iso_matches) > 1 else iso_matches[0]
         try:
-            return date(int(iso.group(1)), int(iso.group(2)), int(iso.group(3)))
+            return date(int(chosen.group(1)), int(chosen.group(2)), int(chosen.group(3)))
         except ValueError:
             pass
 
     text = _ORDINAL_RE.sub(r"\1", text)
+
+    # Handle 'Dec 10 - Dec 14, 2026' range when start date is requested
+    range_mdy = re.search(
+        r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2})\s*[-–—to]+\s*(?:[A-Za-z]{3,9}\.?\s+)?(\d{1,2}),?\s+(\d{4})\b",
+        text,
+        re.I,
+    )
+    if range_mdy and not prefer_end_of_month:
+        parsed = _strptime_any(
+            f"{range_mdy.group(1)} {range_mdy.group(2)} {range_mdy.group(4)}",
+            ("%B %d %Y", "%b %d %Y"),
+        )
+        if parsed:
+            return parsed
+
+    # Handle '10 - 14 December 2026' range when start date is requested
+    range_dmy = re.search(
+        r"\b(\d{1,2})\s*[-–—to]+\s*(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b",
+        text,
+        re.I,
+    )
+    if range_dmy and not prefer_end_of_month:
+        parsed = _strptime_any(
+            f"{range_dmy.group(1)} {range_dmy.group(3)} {range_dmy.group(4)}",
+            ("%d %B %Y", "%d %b %Y"),
+        )
+        if parsed:
+            return parsed
 
     mdy = _MDY_RE.search(text)
     if mdy:
@@ -67,11 +99,20 @@ def parse_flexible_date(raw: str | date | None, prefer_end_of_month: bool = Fals
         parsed = _strptime_any(f"{my.group(1)} {my.group(2)}", ("%B %Y", "%b %Y"))
         if parsed:
             if prefer_end_of_month:
-                return date(
-                    parsed.year, parsed.month, calendar.monthrange(parsed.year, parsed.month)[1]
-                )
+                last_day = calendar.monthrange(parsed.year, parsed.month)[1]
+                return date(parsed.year, parsed.month, last_day)
             return parsed
     return None
+
+
+def has_stale_edition_year(title: str, today: date) -> bool:
+    """True when an event title explicitly names only past edition years (e.g. 'Hackathon 2024')."""
+    years = [int(y) for y in _YEAR_RE.findall(title or "")]
+    if not years:
+        return False
+    # Allow Dec/Jan boundary spillover only if max year >= today.year - 1 in early Jan
+    min_valid_year = today.year - 1 if today.month == 1 else today.year
+    return max(years) < min_valid_year
 
 
 def to_iso(raw: str | date | None, prefer_end_of_month: bool = False) -> str | None:

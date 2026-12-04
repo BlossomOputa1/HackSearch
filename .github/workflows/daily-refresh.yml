@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
@@ -36,13 +37,15 @@ jobs:
           pip install -r requirements.txt
 
       - name: Refresh statuses & build static bundle
+        id: run_pipeline
         env:
           SITE_TITLE: ${{ vars.SITE_TITLE || 'Weekly Opportunity Radar' }}
           SITE_URL: ${{ vars.SITE_URL || '' }}
           LOG_LEVEL: ${{ vars.LOG_LEVEL || 'INFO' }}
-        run: python -m src.main --refresh --dist dist
+        run: python -m src.main --refresh --dist dist --report .run_report.json
 
       - name: Commit updated data/events.json if statuses changed
+        if: ${{ steps.run_pipeline.outcome == 'success' }}
         run: |
           if git diff --quiet data/events.json 2>/dev/null; then
             echo "No status changes in data/events.json."
@@ -54,10 +57,18 @@ jobs:
           git commit -m "chore(data): daily event status refresh"
           git push
 
+      - name: Evaluate pipeline health & sync [pipeline-health] GitHub Issue
+        if: ${{ always() }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m src.pipeline.alerts --outcome "${{ steps.run_pipeline.outcome }}" --report .run_report.json
+
       - name: Configure Pages
+        if: ${{ steps.run_pipeline.outcome == 'success' }}
         uses: actions/configure-pages@v5
 
       - name: Upload dist/ Pages artifact
+        if: ${{ steps.run_pipeline.outcome == 'success' }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist

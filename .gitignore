@@ -18,4 +18,5 @@ htmlcov/
 # Generated static build & local preview outputs
 dist/
 preview.html
+.run_report.json
 *.tmp

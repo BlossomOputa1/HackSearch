@@ -6,12 +6,15 @@ import json
 import logging
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from src.models import CATEGORY_ORDER, STATUS_PRIORITY, Event
 from src.pipeline.dates import compute_status, parse_flexible_date
 from src.pipeline.normalize import canonicalize_url, infer_tags, name_key
 from src.pipeline.rules import evaluate
+
+if TYPE_CHECKING:
+    from src.pipeline.report import RunReport
 
 
 def is_new_event(event: Event, today: date, new_window_days: int = 7) -> bool:
@@ -69,26 +72,44 @@ class EventStore:
     def __init__(self, path: Path) -> None:
         self.path = path
 
-    def load(self, logger: logging.Logger | None = None) -> list[Event]:
+    def _read_raw(self, logger: logging.Logger | None = None) -> Any:
         if not self.path.exists():
-            return []
+            return None
         try:
-            raw: Any = json.loads(self.path.read_text(encoding="utf-8"))
+            return json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             if logger:
                 logger.warning("Could not read %s (%s); starting empty.", self.path, exc)
+            return None
+
+    def load(self, logger: logging.Logger | None = None) -> list[Event]:
+        raw = self._read_raw(logger=logger)
+        if raw is None:
             return []
         items = raw.get("events", []) if isinstance(raw, dict) else raw
         if not isinstance(items, list):
             return []
         return [Event.from_dict(entry) for entry in items if isinstance(entry, dict)]
 
-    def save(self, events: list[Event], updated_at: str = "") -> None:
+    def load_source_health(self, logger: logging.Logger | None = None) -> dict[str, dict[str, Any]]:
+        raw = self._read_raw(logger=logger)
+        if isinstance(raw, dict) and isinstance(raw.get("source_health"), dict):
+            return dict(raw["source_health"])
+        return {}
+
+    def save(
+        self,
+        events: list[Event],
+        updated_at: str = "",
+        source_health: dict[str, dict[str, Any]] | None = None,
+    ) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        existing_health = self.load_source_health() if source_health is None else source_health
         ordered = sorted(events, key=lambda e: e.id)
-        payload = {
+        payload: dict[str, Any] = {
             "version": "2.0",
             "updated_at": updated_at,
+            "source_health": existing_health,
             "events": [e.to_dict() for e in ordered],
         }
         tmp = self.path.with_suffix(".json.tmp")
@@ -102,15 +123,18 @@ class EventStore:
         closing_window_days: int = 7,
         retention_days: int = 90,
         logger: logging.Logger | None = None,
+        report: RunReport | None = None,
     ) -> list[Event]:
         """Recompute statuses, enforce deterministic rules, and prune ancient expired items."""
         cutoff = today - timedelta(days=retention_days)
         kept: list[Event] = []
         for ev in events:
-            rule = evaluate(ev)
+            rule = evaluate(ev, today=today)
             if not rule.accepted:
                 if logger:
                     logger.info("Store dropped out-of-policy '%s': %s", ev.name, rule.reason)
+                if report:
+                    report.record_drop(ev.name, ev.url, "rules", rule.reason, ev.source)
                 continue
             ev.region = rule.region or ev.region
             status = compute_status(
@@ -119,6 +143,10 @@ class EventStore:
             if status is None:
                 if logger:
                     logger.info("Store dropped undated '%s'.", ev.name)
+                if report:
+                    report.record_drop(
+                        ev.name, ev.url, "dates", "missing verifiable start/end/deadline", ev.source
+                    )
                 continue
             ev.status = status
             ev.tags = infer_tags(ev)
@@ -136,6 +164,7 @@ class EventStore:
         closing_window_days: int = 7,
         retention_days: int = 90,
         logger: logging.Logger | None = None,
+        report: RunReport | None = None,
     ) -> list[Event]:
         """Merge newly discovered events into existing store without losing prior active events."""
         today_iso = today.isoformat()
@@ -172,4 +201,5 @@ class EventStore:
             closing_window_days=closing_window_days,
             retention_days=retention_days,
             logger=logger,
+            report=report,
         )

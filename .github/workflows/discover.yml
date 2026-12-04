@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
   pages: write
   id-token: write
 
@@ -42,6 +43,7 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run discovery & build static bundle
+        id: run_pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
@@ -55,13 +57,13 @@ jobs:
           LOG_LEVEL: ${{ vars.LOG_LEVEL || 'INFO' }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python -m src.main --discover --dry-run --dist dist
+            python -m src.main --discover --dry-run --dist dist --report .run_report.json
           else
-            python -m src.main --discover --dist dist
+            python -m src.main --discover --dist dist --report .run_report.json
           fi
 
       - name: Commit updated data/events.json
-        if: ${{ inputs.dry_run != true }}
+        if: ${{ steps.run_pipeline.outcome == 'success' && inputs.dry_run != true }}
         run: |
           if git diff --quiet data/events.json 2>/dev/null \
              && [ -z "$(git ls-files --others --exclude-standard data/events.json)" ]; then
@@ -74,12 +76,18 @@ jobs:
           git commit -m "chore(data): update verified events store"
           git push
 
+      - name: Evaluate pipeline health & sync [pipeline-health] GitHub Issue
+        if: ${{ always() && inputs.dry_run != true }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m src.pipeline.alerts --outcome "${{ steps.run_pipeline.outcome }}" --report .run_report.json
+
       - name: Configure Pages
-        if: ${{ inputs.dry_run != true }}
+        if: ${{ steps.run_pipeline.outcome == 'success' && inputs.dry_run != true }}
         uses: actions/configure-pages@v5
 
       - name: Upload dist/ Pages artifact
-        if: ${{ inputs.dry_run != true }}
+        if: ${{ steps.run_pipeline.outcome == 'success' && inputs.dry_run != true }}
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
