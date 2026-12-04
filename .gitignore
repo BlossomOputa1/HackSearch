@@ -2,13 +2,20 @@
 .env
 .env.local
 
-# Python artifacts
+# Python & test/lint artifacts
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
 .venv/
 venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
 
-# Local preview outputs
+# Generated static build & local preview outputs
+dist/
 preview.html
 *.tmp

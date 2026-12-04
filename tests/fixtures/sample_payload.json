@@ -1,0 +1,34 @@
+{
+  "events": [
+    {
+      "name": "Lagos AI Builders Hackathon 2027",
+      "category": "hackathon",
+      "start_date": "2026-12-15",
+      "end_date": "2026-12-22",
+      "registration_deadline": "2026-12-14",
+      "event_format": "hybrid",
+      "location": "Lagos, Nigeria",
+      "url": "https://lagosaihack.org/?utm_source=twitter",
+      "summary": "Beginner-friendly AI hackathon for undergraduates with $15,000 in prizes.",
+      "prize_pool": "$15,000",
+      "cost": "Free",
+      "eligibility": "Open to undergraduates in Nigeria",
+      "team_size": "1-4"
+    },
+    {
+      "name": "Injected Hallucinated Link",
+      "category": "hackathon",
+      "start_date": "2026-12-20",
+      "end_date": "",
+      "registration_deadline": "",
+      "event_format": "online",
+      "location": "Global (Online)",
+      "url": "https://ungrounded.evil.example/hack",
+      "summary": "Should be discarded because URL was not in search inputs.",
+      "prize_pool": "",
+      "cost": "",
+      "eligibility": "",
+      "team_size": ""
+    }
+  ]
+}

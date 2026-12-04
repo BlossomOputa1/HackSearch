@@ -1,0 +1,31 @@
+{
+  "version": "2.0",
+  "updated_at": "2026-12-04T12:30:00+01:00",
+  "events": [
+    {
+      "id": "https://tensorhack.com/hackathons/cybersecurity",
+      "name": "TensorHack Capture The Flag (CTF)",
+      "url": "https://tensorhack.com/hackathons/cybersecurity",
+      "category": "coding",
+      "format": "online",
+      "location": "Global (Online)",
+      "region": "global",
+      "start_date": null,
+      "end_date": "2026-11-30",
+      "deadline": "2026-11-30",
+      "status": "expired",
+      "summary": "Online cybersecurity Capture The Flag competition offering a combined prize pool of ₹11,09,000 across active tracks.",
+      "prize_pool": "₹11,09,000",
+      "cost": null,
+      "eligibility": null,
+      "team_size": null,
+      "tags": [
+        "cybersecurity",
+        "has-prize"
+      ],
+      "source": "web-search",
+      "first_seen": "2026-11-28",
+      "last_verified": "2026-11-28"
+    }
+  ]
+}

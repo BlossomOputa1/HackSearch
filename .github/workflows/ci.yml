@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint with ruff
+        run: ruff check src tests tracker.py
+
+      - name: Run offline unit tests with coverage gate
+        run: pytest --cov=src --cov-report=term-missing --cov-fail-under=80
+
+      - name: Smoke-test offline refresh & static bundle size (<200 KB)
+        run: |
+          python -m src.main --refresh --dry-run --dist dist
+          test -f dist/index.html
+          test -f dist/styles.css
+          test -f dist/app.js
+          test -f dist/feed.xml
+          test -f dist/calendar.ics
+          total_bytes=$(( $(wc -c < dist/index.html) + $(wc -c < dist/styles.css) + $(wc -c < dist/app.js) ))
+          echo "Initial static payload: ${total_bytes} bytes"
+          test "${total_bytes}" -lt 204800
