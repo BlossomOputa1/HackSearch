@@ -265,6 +265,7 @@ def main(argv: list[str] | None = None) -> int:
         dist_dir=dist_dir,
         site_title=config.site_title,
         site_url=config.site_url,
+        repo_url=config.repo_url,
         new_window_days=config.new_window_days,
         logger=logger,
     )

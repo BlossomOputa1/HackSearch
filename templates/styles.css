@@ -7,8 +7,8 @@
   --line: #2a2a2a;
   --line-strong: #f2f2f0;
   --text: #f2f2f0;
-  --text-secondary: #a3a3a3;
-  --text-muted: #737373;
+  --text-secondary: #b5b5b5;
+  --text-muted: #8f8f8f;
   --inv-bg: #f2f2f0;
   --inv-fg: #0a0a0a;
   --shadow-hard: 5px 5px 0px #2a2a2a;
@@ -28,8 +28,8 @@
   --line: #1a1a1a;
   --line-strong: #0a0a0a;
   --text: #0a0a0a;
-  --text-secondary: #3f3f3f;
-  --text-muted: #666666;
+  --text-secondary: #333333;
+  --text-muted: #525252;
   --inv-bg: #0a0a0a;
   --inv-fg: #f2f1ed;
   --shadow-hard: 5px 5px 0px #0a0a0a;
@@ -62,6 +62,32 @@ body {
 button, a, input {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--line-strong);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--inv-bg);
+  color: var(--inv-fg);
+  padding: 10px 16px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 2px solid var(--line-strong);
+}
+
+.skip-link:focus {
+  left: 12px;
 }
 
 /* Raw Outer Frame */
@@ -646,6 +672,22 @@ button, a, input {
   color: var(--text);
   font-weight: 600;
   text-transform: uppercase;
+}
+
+.report-link {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.topic-chips {
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.topic-chip-btn {
+  font-size: 10.5px;
+  padding: 5px 9px;
 }
 
 .save-btn {

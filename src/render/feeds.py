@@ -21,6 +21,27 @@ def _ics_escape(value: str) -> str:
     )
 
 
+def _fold_ics_line(line: str, max_octets: int = 73) -> str:
+    """Fold content lines to <=75 UTF-8 octets per RFC 5545 Section 3.1."""
+    if len(line.encode("utf-8")) <= max_octets:
+        return line
+    segments: list[str] = []
+    buf: list[str] = []
+    buf_bytes = 0
+    for ch in line:
+        ch_bytes = len(ch.encode("utf-8"))
+        if buf and buf_bytes + ch_bytes > max_octets:
+            segments.append("".join(buf))
+            buf = [" ", ch]
+            buf_bytes = 1 + ch_bytes
+        else:
+            buf.append(ch)
+            buf_bytes += ch_bytes
+    if buf:
+        segments.append("".join(buf))
+    return "\r\n".join(segments)
+
+
 def render_rss(events: list[Event], now: datetime, site_title: str, site_url: str = "") -> str:
     """Render an RSS 2.0 XML feed for active events."""
     channel_link = site_url or "https://github.com/"
@@ -113,6 +134,8 @@ def render_ics(events: list[Event], now: datetime, site_title: str) -> str:
                 f"DTSTART;VALUE=DATE:{start.strftime('%Y%m%d')}",
                 f"DTEND;VALUE=DATE:{dtend.strftime('%Y%m%d')}",
                 f"SUMMARY:{_ics_escape(summary_prefix + ev.name)}",
+                f"CATEGORIES:{_ics_escape(ev.category_label)}",
+                "STATUS:CONFIRMED",
                 f"LOCATION:{_ics_escape(f'{ev.format_label} - {ev.location}')}",
                 f"DESCRIPTION:{_ics_escape(desc)}",
                 f"URL:{ev.url}",
@@ -121,4 +144,4 @@ def render_ics(events: list[Event], now: datetime, site_title: str) -> str:
         )
 
     lines.append("END:VCALENDAR")
-    return "\r\n".join(lines) + "\r\n"
+    return "\r\n".join(_fold_ics_line(line) for line in lines) + "\r\n"

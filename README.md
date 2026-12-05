@@ -10,10 +10,14 @@ See [docs/SDLC.md](docs/SDLC.md) for the full v2.0 Requirements & SDLC Specifica
 
 ```text
 .
-├── .github/workflows/
-│   ├── ci.yml                # Ruff lint + offline pytest (>80% cov) + <200 KB bundle check
-│   ├── discover.yml          # Twice-weekly (Mon/Thu) discovery + Pages deploy
-│   └── daily-refresh.yml     # Daily zero-API-key status refresh + Pages deploy
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   └── submit-event.yml      # Community event submission Issue Form
+│   └── workflows/
+│       ├── ci.yml                # Ruff lint + offline pytest (>80% cov) + <200 KB bundle check
+│       ├── discover.yml          # Twice-weekly (Mon/Thu) discovery + Pages deploy
+│       ├── daily-refresh.yml     # Daily zero-API-key status refresh + Pages deploy
+│       └── ingest-submission.yml # Auto-ingests community issues labeled `approved`
 ├── data/
 │   └── events.json           # Persistent single source of truth
 ├── docs/

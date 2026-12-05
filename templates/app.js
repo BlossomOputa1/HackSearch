@@ -8,6 +8,7 @@
   const elGrid = document.getElementById("events-grid");
   const elTabs = document.getElementById("category-tabs");
   const elChips = document.getElementById("quick-chips");
+  const elTopics = document.getElementById("topic-chips");
   const elSearch = document.getElementById("search-input");
   const elCount = document.getElementById("results-count");
   const elThemeBtn = document.getElementById("theme-toggle");
@@ -20,6 +21,29 @@
   const elResetBtn = document.getElementById("reset-filters-btn");
 
   const pad2 = n => String(n).padStart(2, "0");
+
+  // Auto-derive GitHub repo submission/report links when hosted on *.github.io/<repo>/
+  const ghPagesMatch = window.location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
+  const pathSeg = window.location.pathname.split("/").filter(Boolean)[0];
+  if (ghPagesMatch && pathSeg) {
+    const derivedRepo = `https://github.com/${ghPagesMatch[1]}/${pathSeg}`;
+    const submitHref = `${derivedRepo}/issues/new?template=submit-event.yml`;
+    document.querySelectorAll("[data-submit-link]").forEach(link => {
+      if (!link.getAttribute("href") || link.getAttribute("href").startsWith("#")) {
+        link.setAttribute("href", submitHref);
+        link.setAttribute("target", "_blank");
+        link.setAttribute("rel", "noopener noreferrer");
+      }
+    });
+    document.querySelectorAll("[data-report-slot]").forEach(slot => {
+      const a = slot.querySelector("a");
+      const title = slot.dataset.eventTitle || "Event";
+      if (a) {
+        a.href = `${derivedRepo}/issues/new?title=${encodeURIComponent("[Report] " + title)}`;
+        slot.hidden = false;
+      }
+    });
+  }
 
   function parseIsoDate(raw) {
     if (!raw) return null;
@@ -67,7 +91,8 @@
       card.dataset.status = "ongoing";
       if (badge) badge.textContent = "Ongoing";
     }
-    card._searchText = (card.dataset.search || card.textContent || "").toLowerCase();
+    card._tagSet = new Set((card.dataset.tags || "").split(",").filter(Boolean));
+    card._searchText = (card.textContent || "").toLowerCase();
     return true;
   });
 
@@ -80,6 +105,7 @@
     query: "",
     category: "all",
     chip: "all",
+    topic: "all",
     view: localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid",
   };
 
@@ -133,6 +159,8 @@
       elGrid.classList.toggle("view-list", view === "list");
       elGridBtn.classList.toggle("active", view === "grid");
       elListBtn.classList.toggle("active", view === "list");
+      elGridBtn.setAttribute("aria-pressed", String(view === "grid"));
+      elListBtn.setAttribute("aria-pressed", String(view === "list"));
     };
     if (animate) {
       withViewTransition(update);
@@ -142,6 +170,7 @@
   }
 
   function centerInStrip(container, selector) {
+    if (!container) return;
     const activeEl = container.querySelector(selector);
     if (!activeEl || container.scrollWidth <= container.clientWidth) return;
     const targetLeft = activeEl.offsetLeft - (container.clientWidth - activeEl.offsetWidth) / 2;
@@ -155,6 +184,11 @@
     if (chip === "online") return card.dataset.format === "online";
     if (chip === "saved") return savedIds.has(card.dataset.id);
     return true;
+  }
+
+  function matchesTopic(card, topic) {
+    if (topic === "all") return true;
+    return card._tagSet && card._tagSet.has(topic);
   }
 
   function matchesQuery(card, q) {
@@ -207,7 +241,7 @@
       const key = btn.dataset.cat;
       const active = state.category === key;
       btn.classList.toggle("active", active);
-      btn.setAttribute("aria-selected", String(active));
+      btn.setAttribute("aria-pressed", String(active));
       const count = key === "all" ? allCards.length : allCards.filter(c => c.dataset.category === key).length;
       document.querySelectorAll(`[data-cat-count="${key}"], [data-toc-cat-count="${key}"]`).forEach(el => {
         el.textContent = pad2(count);
@@ -215,7 +249,22 @@
     });
 
     document.querySelectorAll("[data-chip]").forEach(btn => {
-      btn.classList.toggle("active", state.chip === btn.dataset.chip);
+      const active = state.chip === btn.dataset.chip;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+
+    document.querySelectorAll("[data-topic]").forEach(btn => {
+      const tKey = btn.dataset.topic;
+      const active = state.topic === tKey;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+      if (tKey !== "all") {
+        const count = allCards.filter(c => c._tagSet && c._tagSet.has(tKey)).length;
+        document.querySelectorAll(`[data-topic-count="${tKey}"]`).forEach(el => {
+          el.textContent = pad2(count);
+        });
+      }
     });
 
     allCards.forEach(card => {
@@ -234,7 +283,7 @@
 
     for (const card of allCards) {
       const catOk = state.category === "all" || card.dataset.category === state.category;
-      const show = catOk && matchesChip(card, state.chip) && matchesQuery(card, q);
+      const show = catOk && matchesChip(card, state.chip) && matchesTopic(card, state.topic) && matchesQuery(card, q);
       card.hidden = !show;
       card.classList.remove("is-lead");
       if (show) {
@@ -310,11 +359,23 @@
     renderFilterState(true);
   });
 
+  if (elTopics) {
+    elTopics.addEventListener("click", e => {
+      const btn = e.target.closest("[data-topic]");
+      if (!btn || state.topic === btn.dataset.topic) return;
+      state.topic = btn.dataset.topic;
+      syncCountsAndButtons();
+      centerInStrip(elTopics, ".topic-chip-btn.active");
+      renderFilterState(true);
+    });
+  }
+
   elTocCats.addEventListener("click", e => {
     const btn = e.target.closest("[data-toc-cat]");
     if (!btn) return;
     state.category = btn.dataset.tocCat;
     state.chip = "all";
+    state.topic = "all";
     syncCountsAndButtons();
     renderFilterState(true);
     window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
@@ -325,6 +386,7 @@
     if (!btn) return;
     state.category = "all";
     state.chip = btn.dataset.tocChip;
+    state.topic = "all";
     syncCountsAndButtons();
     renderFilterState(true);
     window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
@@ -340,6 +402,7 @@
       state.query = "";
       state.category = "all";
       state.chip = "all";
+      state.topic = "all";
       elSearch.value = "";
       syncCountsAndButtons();
       renderFilterState(true);
@@ -348,10 +411,17 @@
     const tagBtn = e.target.closest("[data-tag-filter]");
     if (tagBtn) {
       const tag = tagBtn.dataset.tagFilter;
-      elSearch.value = tag;
-      state.query = tag;
-      renderFilterState(true);
-      elSearch.focus();
+      const matchingTopicBtn = elTopics && elTopics.querySelector(`[data-topic="${tag}"]`);
+      if (matchingTopicBtn) {
+        state.topic = state.topic === tag ? "all" : tag;
+        syncCountsAndButtons();
+        centerInStrip(elTopics, ".topic-chip-btn.active");
+        renderFilterState(true);
+      } else {
+        elSearch.value = tag;
+        state.query = tag;
+        renderFilterState(true);
+      }
       return;
     }
     const btn = e.target.closest("[data-save-id]");

@@ -60,6 +60,7 @@ class Config:
     dist_dir: Path = field(default_factory=lambda: Path("dist"))
     site_title: str = "Weekly Opportunity Radar"
     site_url: str = ""
+    repo_url: str = ""
     closing_window_days: int = 7
     new_window_days: int = 7
     retention_days: int = 90
@@ -74,6 +75,12 @@ class Config:
             provider = "auto"
         luma_raw = os.getenv("LUMA_CALENDAR_URLS", "")
         luma_urls = tuple(u.strip() for u in luma_raw.split(",") if u.strip())
+        gh_repo = os.getenv("GITHUB_REPOSITORY", "").strip()
+        default_repo_url = f"https://github.com/{gh_repo}" if "/" in gh_repo else ""
+        default_site_url = ""
+        if "/" in gh_repo:
+            owner, repo_name = gh_repo.split("/", 1)
+            default_site_url = f"https://{owner.lower()}.github.io/{repo_name}"
         return cls(
             gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
             gemini_model=_str("GEMINI_MODEL", "gemini-3.8-flash"),
@@ -91,7 +98,8 @@ class Config:
             store_path=Path(_str("STORE_PATH", "data/events.json")),
             dist_dir=Path(_str("DIST_DIR", "dist")),
             site_title=_str("SITE_TITLE", "Weekly Opportunity Radar"),
-            site_url=_str("SITE_URL", "").rstrip("/"),
+            site_url=_str("SITE_URL", default_site_url).rstrip("/"),
+            repo_url=_str("REPO_URL", default_repo_url).rstrip("/"),
             closing_window_days=max(1, _int("CLOSING_WINDOW_DAYS", 7)),
             new_window_days=max(1, _int("NEW_WINDOW_DAYS", 7)),
             retention_days=max(7, _int("RETENTION_DAYS", 90)),

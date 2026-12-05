@@ -1,0 +1,127 @@
+name: Submit an Opportunity
+description: Suggest a hackathon, coding/CTF contest, esports tournament, or startup pitch event (Global/Online or Nigeria & Africa).
+title: "[Event] "
+labels: ["event-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing an opportunity with **HackSearch**!
+        Submissions must be **open competitions** (hackathons, CTFs/coding contests, esports tournaments, or startup pitch events) that are either **open globally online** or **hosted in Nigeria / Africa** over **HTTPS**.
+        Once a maintainer reviews and adds the `approved` label, GitHub Actions automatically validates and publishes it.
+
+  - type: input
+    id: name
+    attributes:
+      label: Event Title
+      description: Official name of the competition (include edition year if applicable).
+      placeholder: "Lagos Campus AI Hackathon 2027"
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Official Registration URL
+      description: Direct HTTPS link to the official event or registration page (not a blog repost).
+      placeholder: "https://example.org/hackathon"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Hackathons
+        - Coding & Computer Competitions
+        - Gaming & Esports Tournaments
+        - Startup Pitching Events & Demo Days
+    validations:
+      required: true
+
+  - type: dropdown
+    id: format
+    attributes:
+      label: Event Format
+      options:
+        - Online
+        - In-Person
+        - Hybrid
+    validations:
+      required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: Location / Geographic Scope
+      description: Use "Global (Online)" for worldwide online events, or "City, Country" (e.g. "Lagos, Nigeria", "Nairobi, Kenya").
+      placeholder: "Lagos, Nigeria"
+    validations:
+      required: true
+
+  - type: input
+    id: deadline
+    attributes:
+      label: Registration / Submission Deadline
+      description: ISO date (YYYY-MM-DD) or Month Day, Year.
+      placeholder: "2027-02-15"
+    validations:
+      required: true
+
+  - type: input
+    id: start_date
+    attributes:
+      label: Event Start Date (Optional)
+      placeholder: "2027-02-20"
+    validations:
+      required: false
+
+  - type: input
+    id: end_date
+    attributes:
+      label: Event End Date (Optional)
+      placeholder: "2027-02-22"
+    validations:
+      required: false
+
+  - type: input
+    id: prize_pool
+    attributes:
+      label: Prize Pool (Optional)
+      placeholder: "$10,000"
+    validations:
+      required: false
+
+  - type: input
+    id: cost
+    attributes:
+      label: Entry Cost (Optional)
+      placeholder: "Free"
+    validations:
+      required: false
+
+  - type: input
+    id: eligibility
+    attributes:
+      label: Eligibility (Optional)
+      placeholder: "Open to university students across Africa"
+    validations:
+      required: false
+
+  - type: input
+    id: team_size
+    attributes:
+      label: Team Size (Optional)
+      placeholder: "1-4"
+    validations:
+      required: false
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: One-Sentence Summary
+      description: Brief factual summary covering the theme, challenge, or prizes.
+      placeholder: "48-hour student AI hackathon tackling healthcare and fintech challenges across Nigeria."
+    validations:
+      required: true

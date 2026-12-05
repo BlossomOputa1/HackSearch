@@ -7,6 +7,7 @@ import shutil
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote_plus
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -115,6 +116,7 @@ def _build_card_view(ev: Event, idx: int, today: date, new_window_days: int) -> 
         "eligibility": ev.eligibility,
         "team_size": ev.team_size,
         "tags": display_tags,
+        "all_tags_csv": ",".join(ev.tags),
         "source": ev.source,
         "source_label": source_label,
         "last_verified": verified_date,
@@ -126,6 +128,7 @@ def render_site_html(
     events: list[Event],
     now: datetime,
     site_title: str = "Weekly Opportunity Radar",
+    repo_url: str = "",
     new_window_days: int = 7,
     templates_dir: Path = DEFAULT_TEMPLATES_DIR,
 ) -> str:
@@ -135,6 +138,14 @@ def render_site_html(
     cards = [
         _build_card_view(ev, i, today, new_window_days) for i, ev in enumerate(active, start=1)
     ]
+    clean_repo = repo_url.rstrip("/")
+    submit_url = f"{clean_repo}/issues/new?template=submit-event.yml" if clean_repo else ""
+    for card in cards:
+        card["report_url"] = (
+            f"{clean_repo}/issues/new?title={quote_plus('[Report] ' + card['name'])}"
+            if clean_repo
+            else ""
+        )
 
     cat_counts = {key: 0 for key in CATEGORY_ORDER}
     for ev in active:
@@ -152,6 +163,25 @@ def render_site_html(
             }
             for key in CATEGORY_ORDER
         ],
+    ]
+
+    topic_defs = (
+        ("all", "All Topics"),
+        ("beginner-friendly", "Beginner Friendly"),
+        ("has-prize", "Has Prize"),
+        ("ai", "AI / ML"),
+        ("cybersecurity", "Cybersecurity"),
+        ("data-science", "Data Science"),
+        ("web3", "Web3"),
+        ("student-only", "Student Only"),
+    )
+    topics_meta = [
+        {
+            "key": t_key,
+            "label": t_label,
+            "count": len(active) if t_key == "all" else sum(1 for e in active if t_key in e.tags),
+        }
+        for t_key, t_label in topic_defs
     ]
 
     metrics = {
@@ -176,7 +206,10 @@ def render_site_html(
         updated_label=now.strftime("%a, %d %b %Y · %H:%M %Z").upper(),
         cards=cards,
         categories=categories_meta,
+        topics=topics_meta,
         metrics=metrics,
+        submit_url=submit_url,
+        repo_url=clean_repo,
     )
 
 
@@ -186,6 +219,7 @@ def build_static_site(
     dist_dir: Path,
     site_title: str = "Weekly Opportunity Radar",
     site_url: str = "",
+    repo_url: str = "",
     new_window_days: int = 7,
     templates_dir: Path = DEFAULT_TEMPLATES_DIR,
     logger: logging.Logger | None = None,
@@ -198,6 +232,7 @@ def build_static_site(
         active,
         now=now,
         site_title=site_title,
+        repo_url=repo_url,
         new_window_days=new_window_days,
         templates_dir=templates_dir,
     )
