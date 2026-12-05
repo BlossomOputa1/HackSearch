@@ -48,6 +48,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.8-flash' }}
           GEMINI_FALLBACK_MODEL: ${{ vars.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite' }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          LUMA_CALENDAR_URLS: ${{ vars.LUMA_CALENDAR_URLS || '' }}
+          ENABLE_WEB_SEARCH: ${{ vars.ENABLE_WEB_SEARCH || 'true' }}
           SEARCH_PROVIDER: ${{ vars.SEARCH_PROVIDER || 'auto' }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
           MAX_RESULTS_PER_QUERY: ${{ vars.MAX_RESULTS_PER_QUERY || '8' }}
@@ -74,7 +78,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/events.json
           git commit -m "chore(data): update verified events store"
-          git push
+          pushed=0
+          for attempt in 1 2 3; do
+            if git pull --rebase -X theirs origin main && git push origin HEAD:main; then
+              pushed=1
+              break
+            fi
+            sleep 2
+          done
+          test "${pushed}" -eq 1
 
       - name: Evaluate pipeline health & sync [pipeline-health] GitHub Issue
         if: ${{ always() && inputs.dry_run != true }}

@@ -50,29 +50,39 @@ def parse_flexible_date(raw: str | date | None, prefer_end_of_month: bool = Fals
 
     text = _ORDINAL_RE.sub(r"\1", text)
 
-    # Handle 'Dec 10 - Dec 14, 2026' range when start date is requested
+    # Handle 'Dec 01 - 20, 2026' and 'Dec 10 - Jan 15, 2027' ranges for both start and end
     range_mdy = re.search(
-        r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2})\s*[-–—to]+\s*(?:[A-Za-z]{3,9}\.?\s+)?(\d{1,2}),?\s+(\d{4})\b",
+        r"\b([A-Za-z]{3,9})\.?\s+(\d{1,2})\s*[-–—to]+\s*([A-Za-z]{3,9}\.?\s+)?(\d{1,2}),?\s+(\d{4})\b",
         text,
         re.I,
     )
-    if range_mdy and not prefer_end_of_month:
-        parsed = _strptime_any(
-            f"{range_mdy.group(1)} {range_mdy.group(2)} {range_mdy.group(4)}",
-            ("%B %d %Y", "%b %d %Y"),
-        )
+    if range_mdy:
+        if prefer_end_of_month:
+            end_month = (range_mdy.group(3) or range_mdy.group(1)).strip().rstrip(".")
+            parsed = _strptime_any(
+                f"{end_month} {range_mdy.group(4)} {range_mdy.group(5)}",
+                ("%B %d %Y", "%b %d %Y"),
+            )
+        else:
+            start_month = range_mdy.group(1).strip().rstrip(".")
+            parsed = _strptime_any(
+                f"{start_month} {range_mdy.group(2)} {range_mdy.group(5)}",
+                ("%B %d %Y", "%b %d %Y"),
+            )
         if parsed:
             return parsed
 
-    # Handle '10 - 14 December 2026' range when start date is requested
+    # Handle '10 - 14 December 2026' ranges for both start and end
     range_dmy = re.search(
         r"\b(\d{1,2})\s*[-–—to]+\s*(\d{1,2})\s+([A-Za-z]{3,9})\.?,?\s+(\d{4})\b",
         text,
         re.I,
     )
-    if range_dmy and not prefer_end_of_month:
+    if range_dmy:
+        day_grp = range_dmy.group(2) if prefer_end_of_month else range_dmy.group(1)
+        month_str = range_dmy.group(3).strip().rstrip(".")
         parsed = _strptime_any(
-            f"{range_dmy.group(1)} {range_dmy.group(3)} {range_dmy.group(4)}",
+            f"{day_grp} {month_str} {range_dmy.group(4)}",
             ("%d %B %Y", "%d %b %Y"),
         )
         if parsed:

@@ -102,19 +102,35 @@ class EventStore:
         events: list[Event],
         updated_at: str = "",
         source_health: dict[str, dict[str, Any]] | None = None,
-    ) -> None:
+    ) -> bool:
+        """Atomically persist store; returns False without touching disk if content is unchanged."""
+        existing_raw = self._read_raw()
+        existing_health = (
+            dict(existing_raw["source_health"])
+            if source_health is None
+            and isinstance(existing_raw, dict)
+            and isinstance(existing_raw.get("source_health"), dict)
+            else (source_health or {})
+        )
+        ordered = [e.to_dict() for e in sorted(events, key=lambda e: e.id)]
+        if (
+            isinstance(existing_raw, dict)
+            and existing_raw.get("events") == ordered
+            and existing_raw.get("source_health", {}) == existing_health
+        ):
+            return False
+
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        existing_health = self.load_source_health() if source_health is None else source_health
-        ordered = sorted(events, key=lambda e: e.id)
         payload: dict[str, Any] = {
             "version": "2.0",
             "updated_at": updated_at,
             "source_health": existing_health,
-            "events": [e.to_dict() for e in ordered],
+            "events": ordered,
         }
         tmp = self.path.with_suffix(".json.tmp")
         tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         tmp.replace(self.path)
+        return True
 
     def refresh_statuses(
         self,

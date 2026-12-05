@@ -44,6 +44,19 @@
     const dEnd = days(end);
     const dStart = days(start);
     const badge = card.querySelector("[data-status-badge]");
+    const cdEl = card.querySelector("[data-countdown]");
+    const targetDelta = dDue ?? dEnd ?? dStart;
+    if (cdEl && targetDelta !== null && targetDelta >= 0) {
+      cdEl.hidden = false;
+      cdEl.textContent =
+        targetDelta === 0
+          ? "Due today"
+          : targetDelta === 1
+            ? "1d left"
+            : targetDelta <= 60
+              ? `${targetDelta}d left`
+              : `${Math.max(2, Math.round(targetDelta / 30))}mo left`;
+    }
     if ((dDue !== null && dDue <= 7) || (dEnd !== null && dEnd <= 7) || (dStart !== null && dStart >= 0 && dStart <= 7)) {
       card.dataset.status = "closing_soon";
       if (badge) {
@@ -54,6 +67,7 @@
       card.dataset.status = "ongoing";
       if (badge) badge.textContent = "Ongoing";
     }
+    card._searchText = (card.dataset.search || card.textContent || "").toLowerCase();
     return true;
   });
 
@@ -145,7 +159,7 @@
 
   function matchesQuery(card, q) {
     if (!q) return true;
-    const hay = card.dataset.search || "";
+    const hay = card._searchText || "";
     return q.split(/\s+/).every(token => hay.includes(token));
   }
 
@@ -329,6 +343,15 @@
       elSearch.value = "";
       syncCountsAndButtons();
       renderFilterState(true);
+      return;
+    }
+    const tagBtn = e.target.closest("[data-tag-filter]");
+    if (tagBtn) {
+      const tag = tagBtn.dataset.tagFilter;
+      elSearch.value = tag;
+      state.query = tag;
+      renderFilterState(true);
+      elSearch.focus();
       return;
     }
     const btn = e.target.closest("[data-save-id]");

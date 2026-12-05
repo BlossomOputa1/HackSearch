@@ -619,6 +619,35 @@ button, a, input {
   margin-top: 12px;
 }
 
+.prize-pill {
+  border-color: var(--line-strong);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.countdown-pill {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.tag-pill {
+  background: transparent;
+  border: 1px dotted var(--line);
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  cursor: pointer;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.source-badge {
+  color: var(--text);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
 .save-btn {
   background: transparent;
   border: 1px solid var(--line);
@@ -961,6 +990,7 @@ button, a, input {
     transform: translateX(2px);
   }
   .save-btn:not(.saved):hover { border-color: var(--line-strong); color: var(--text); }
+  .tag-pill:hover { border-color: var(--line-strong); color: var(--text); }
   .card-title a:hover {
     text-decoration: underline;
     text-underline-offset: 4px;

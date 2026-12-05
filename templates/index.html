@@ -153,7 +153,6 @@
         data-start="{{ ev.start_date }}"
         data-end="{{ ev.end_date }}"
         data-deadline="{{ ev.deadline }}"
-        data-search="{{ ev.search_blob }}"
       >
         <div class="card-body">
           <div class="card-header">
@@ -164,9 +163,7 @@
               <span class="stamp-new">NEW</span>
               {% endif %}
               <span class="stamp-status{{ ' closing' if ev.status == 'closing_soon' else '' }}" data-status-badge>{{ ev.status_label }}</span>
-              {% if ev.countdown %}
-              <span class="rich-pill" data-countdown>{{ ev.countdown }}</span>
-              {% endif %}
+              <span class="rich-pill countdown-pill" data-countdown{{ '' if ev.countdown else ' hidden' }}>{{ ev.countdown }}</span>
             </div>
             <button type="button" class="save-btn" data-save-id="{{ ev.id }}">SAVE</button>
           </div>
@@ -176,29 +173,30 @@
           {% if ev.summary %}
           <p class="card-summary">{{ ev.summary }}</p>
           {% endif %}
-          {% if ev.prize_pool or ev.cost or ev.team_size or ev.eligibility %}
           <div class="rich-pills">
-            {% if ev.prize_pool %}<span class="rich-pill">PRIZE · {{ ev.prize_pool }}</span>{% endif %}
+            {% if ev.prize_pool %}<span class="rich-pill prize-pill">PRIZE · {{ ev.prize_pool }}</span>{% endif %}
             {% if ev.cost %}<span class="rich-pill">COST · {{ ev.cost }}</span>{% endif %}
             {% if ev.team_size %}<span class="rich-pill">TEAM · {{ ev.team_size }}</span>{% endif %}
-            {% if ev.eligibility %}<span class="rich-pill">{{ ev.eligibility }}</span>{% endif %}
+            <span class="rich-pill">SCOPE · {{ ev.region_label }}{% if ev.eligibility %} ({{ ev.eligibility }}){% endif %}</span>
+            {% for tag in ev.tags %}
+            <button type="button" class="tag-pill" data-tag-filter="{{ tag }}">#{{ tag }}</button>
+            {% endfor %}
           </div>
-          {% endif %}
         </div>
 
         <div class="card-bottom">
           <div class="meta-table">
             <div class="meta-row">
               <span class="meta-key">WHEN</span>
-              <span class="meta-val" title="{{ ev.dates_line }}">{{ ev.dates_line }}</span>
+              <span class="meta-val">{{ ev.dates_line }}</span>
             </div>
             <div class="meta-row">
               <span class="meta-key">WHERE</span>
-              <span class="meta-val" title="{{ ev.format_label }} · {{ ev.location }}">{{ ev.format_label }} · {{ ev.location }}</span>
+              <span class="meta-val">{{ ev.format_label }} · {{ ev.location }}</span>
             </div>
             <div class="meta-row">
-              <span class="meta-key">SRC</span>
-              <span class="meta-val">{{ ev.source }}{% if ev.last_verified %} · VERIFIED {{ ev.last_verified }}{% endif %}</span>
+              <span class="meta-key">SOURCE</span>
+              <span class="meta-val"><span class="source-badge">{{ ev.source_label }}</span> · VERIFIED {{ ev.last_verified }}</span>
             </div>
           </div>
           <button type="button" class="save-btn list-save-btn" data-save-id="{{ ev.id }}">SAVE</button>

@@ -17,6 +17,25 @@ from src.store.repository import is_new_event, sort_events
 
 DEFAULT_TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates"
 
+SOURCE_LABELS: dict[str, str] = {
+    "ctftime": "CTFtime",
+    "devpost": "Devpost",
+    "mlh": "MLH",
+    "codeforces": "Codeforces",
+    "zindi": "Zindi",
+    "opportunity-desk": "Opportunity Desk",
+    "challengermode": "Challengermode",
+    "kaggle": "Kaggle",
+    "luma": "Luma",
+    "web-search": "Web Search",
+    "community": "Community",
+}
+REGION_LABELS: dict[str, str] = {
+    "nigeria": "Nigeria",
+    "africa": "Africa",
+    "global": "Global",
+}
+
 
 def format_dates_line(ev: Event) -> str:
     parts = [f"Starts: {ev.start_date or 'TBA'}"]
@@ -36,14 +55,18 @@ def countdown_label(ev: Event, today: date) -> str:
         return "Due today"
     if delta == 1:
         return "1d left"
-    if delta <= 14:
+    if delta <= 60:
         return f"{delta}d left"
-    return ""
+    return f"{max(2, round(delta / 30))}mo left"
 
 
 def _build_card_view(ev: Event, idx: int, today: date, new_window_days: int) -> dict[str, Any]:
     is_new = is_new_event(ev, today, new_window_days)
     is_africa = ev.region in {"nigeria", "africa"}
+    source_label = SOURCE_LABELS.get(ev.source, ev.source.replace("-", " ").title())
+    region_label = REGION_LABELS.get(ev.region, ev.region.title())
+    verified_date = ev.last_verified or today.isoformat()
+    display_tags = [t for t in ev.tags if t != "has-prize"]
     search_blob = " ".join(
         filter(
             None,
@@ -52,12 +75,14 @@ def _build_card_view(ev: Event, idx: int, today: date, new_window_days: int) -> 
                 ev.category_label,
                 ev.category_short,
                 ev.location,
+                region_label,
                 ev.format_label,
                 ev.summary,
                 ev.status_label,
                 ev.prize_pool or "",
                 ev.eligibility or "",
                 ev.source,
+                source_label,
                 " ".join(ev.tags),
             ],
         )
@@ -74,6 +99,7 @@ def _build_card_view(ev: Event, idx: int, today: date, new_window_days: int) -> 
         "format_label": ev.format_label,
         "location": ev.location,
         "region": ev.region,
+        "region_label": region_label,
         "is_africa": is_africa,
         "is_new": is_new,
         "status": ev.status,
@@ -88,9 +114,10 @@ def _build_card_view(ev: Event, idx: int, today: date, new_window_days: int) -> 
         "cost": ev.cost,
         "eligibility": ev.eligibility,
         "team_size": ev.team_size,
-        "tags": ev.tags,
+        "tags": display_tags,
         "source": ev.source,
-        "last_verified": ev.last_verified,
+        "source_label": source_label,
+        "last_verified": verified_date,
         "search_blob": search_blob,
     }
 

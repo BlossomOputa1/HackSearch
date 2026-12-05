@@ -53,9 +53,25 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/events.json
-          git commit -m "chore(data): daily event status refresh"
-          git push
+          pushed=0
+          for attempt in 1 2 3; do
+            git add data/events.json
+            git commit -m "chore(data): daily event status refresh" || true
+            if git push origin HEAD:main; then
+              pushed=1
+              break
+            fi
+            echo "Push rejected on attempt ${attempt}; rebasing onto latest origin/main..."
+            git fetch origin main
+            git reset --hard origin/main
+            python -m src.main --refresh --dist dist --report .run_report.json
+            if git diff --quiet data/events.json 2>/dev/null; then
+              pushed=1
+              break
+            fi
+            sleep 2
+          done
+          test "${pushed}" -eq 1
 
       - name: Evaluate pipeline health & sync [pipeline-health] GitHub Issue
         if: ${{ always() }}

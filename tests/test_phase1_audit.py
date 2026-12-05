@@ -98,7 +98,7 @@ def test_deduplicated_github_health_issue_lifecycle(tmp_path: Path) -> None:
         },
     )
     assert not broken_discover.healthy
-    assert len(broken_discover.reasons) == 4
+    assert len(broken_discover.reasons) == 3
 
     healthy_refresh = evaluate_health(
         step_outcome="success",

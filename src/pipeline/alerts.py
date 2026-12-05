@@ -57,13 +57,10 @@ def evaluate_health(
         if not isinstance(src, dict):
             continue
         name = src.get("name", "unknown")
-        if src.get("error"):
-            reasons.append(f"Source '{name}' raised error: {src['error']}")
-        if int(src.get("consecutive_zeros", 0)) >= consecutive_zero_threshold:
-            reasons.append(
-                f"Source '{name}' returned 0 results for "
-                f"{src['consecutive_zeros']} consecutive discovery runs."
-            )
+        zeros = int(src.get("consecutive_zeros", 0))
+        if zeros >= consecutive_zero_threshold:
+            err_suffix = f" (last error: {src['error']})" if src.get("error") else ""
+            reasons.append(f"Source '{name}' yielded 0 results across {zeros} runs{err_suffix}.")
 
     if mode == "discover":
         if sources and total_fetched == 0:
