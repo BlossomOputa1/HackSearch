@@ -144,10 +144,10 @@
   function applyTheme(theme) {
     if (theme === "light") {
       document.documentElement.setAttribute("data-theme", "light");
-      elThemeBtn.textContent = "INK";
+      elThemeBtn.textContent = "Dark";
     } else {
       document.documentElement.removeAttribute("data-theme");
-      elThemeBtn.textContent = "PAPER";
+      elThemeBtn.textContent = "Light";
     }
   }
 
@@ -271,7 +271,7 @@
       const isSaved = savedIds.has(card.dataset.id);
       card.querySelectorAll("[data-save-id]").forEach(btn => {
         btn.classList.toggle("saved", isSaved);
-        btn.textContent = isSaved ? "SAVED" : "SAVE";
+        btn.textContent = isSaved ? "Saved" : "Save";
       });
     });
   }
@@ -304,13 +304,16 @@
       visibleCards[0].classList.add("is-lead");
     }
 
-    elCount.textContent = `SHOWING ${pad2(visibleCards.length)} OF ${pad2(allCards.length)}`;
+    elCount.textContent = `Showing ${pad2(visibleCards.length)} of ${pad2(allCards.length)}`;
     if (elEmpty) {
       elEmpty.hidden = visibleCards.length > 0;
       if (!visibleCards.length && allCards.length > 0 && elEmptyMsg && elResetBtn) {
-        elEmptyMsg.textContent = "NO ENTRIES MATCH YOUR ACTIVE QUERY OR FILTER SELECTION.";
+        elEmptyMsg.textContent = "Try clearing a filter or searching a broader keyword.";
         elResetBtn.hidden = false;
       }
+    }
+    if (window.hackSearchGlobe && typeof window.hackSearchGlobe.refreshPins === "function") {
+      window.hackSearchGlobe.refreshPins();
     }
   }
 
@@ -442,6 +445,18 @@
     if (state.chip === "saved") {
       renderFilterState(true);
     }
+  });
+
+  document.querySelectorAll("[data-globe-filter]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const chip = btn.dataset.globeFilter;
+      state.chip = state.chip === chip ? "all" : chip;
+      syncCountsAndButtons();
+      renderFilterState(true);
+      if (window.hackSearchGlobe && typeof window.hackSearchGlobe.focusRegion === "function") {
+        window.hackSearchGlobe.focusRegion(chip === "africa" ? "africa" : "global");
+      }
+    });
   });
 
   syncCountsAndButtons();

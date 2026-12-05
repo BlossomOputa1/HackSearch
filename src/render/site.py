@@ -14,6 +14,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from src.models import CATEGORIES, CATEGORY_ORDER, Event
 from src.pipeline.dates import days_until
 from src.render.feeds import render_ics, render_rss
+from src.render.geo import resolve_event_coords
 from src.store.repository import is_new_event, sort_events
 
 DEFAULT_TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates"
@@ -68,6 +69,7 @@ def _build_card_view(ev: Event, idx: int, today: date, new_window_days: int) -> 
     region_label = REGION_LABELS.get(ev.region, ev.region.title())
     verified_date = ev.last_verified or today.isoformat()
     display_tags = [t for t in ev.tags if t != "has-prize"]
+    lat, lon, pin_label = resolve_event_coords(ev)
     search_blob = " ".join(
         filter(
             None,
@@ -120,6 +122,9 @@ def _build_card_view(ev: Event, idx: int, today: date, new_window_days: int) -> 
         "source": ev.source,
         "source_label": source_label,
         "last_verified": verified_date,
+        "lat": lat,
+        "lon": lon,
+        "pin_label": pin_label,
         "search_blob": search_blob,
     }
 
@@ -189,7 +194,10 @@ def render_site_html(
         "new": sum(1 for c in cards if c["is_new"]),
         "closing": sum(1 for c in cards if c["status"] == "closing_soon"),
         "africa": sum(1 for c in cards if c["is_africa"]),
+        "nigeria": sum(1 for c in cards if c["region"] == "nigeria"),
+        "global": sum(1 for c in cards if c["region"] == "global"),
         "online": sum(1 for c in cards if c["format"] == "online"),
+        "in_person": sum(1 for c in cards if c["format"] != "online"),
     }
 
     env = Environment(
@@ -239,6 +247,9 @@ def build_static_site(
     (dist_dir / "index.html").write_text(html_out, encoding="utf-8")
     shutil.copyfile(templates_dir / "styles.css", dist_dir / "styles.css")
     shutil.copyfile(templates_dir / "app.js", dist_dir / "app.js")
+    globe_src = templates_dir / "globe.js"
+    if globe_src.exists():
+        shutil.copyfile(globe_src, dist_dir / "globe.js")
     (dist_dir / "feed.xml").write_text(
         render_rss(active, now=now, site_title=site_title, site_url=site_url),
         encoding="utf-8",

@@ -40,8 +40,9 @@ jobs:
           test -f dist/index.html
           test -f dist/styles.css
           test -f dist/app.js
+          test -f dist/globe.js
           test -f dist/feed.xml
           test -f dist/calendar.ics
-          total_bytes=$(( $(wc -c < dist/index.html) + $(wc -c < dist/styles.css) + $(wc -c < dist/app.js) ))
+          total_bytes=$(( $(wc -c < dist/index.html) + $(wc -c < dist/styles.css) + $(wc -c < dist/app.js) + $(wc -c < dist/globe.js) ))
           echo "Initial static payload: ${total_bytes} bytes"
           test "${total_bytes}" -lt 204800

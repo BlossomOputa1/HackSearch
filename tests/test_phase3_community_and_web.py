@@ -162,6 +162,9 @@ def test_community_submission_end_to_end_merge_and_rejection(tmp_path: Path) -> 
     assert "issues/new?template=submit-event.yml" in html
     assert "data-report-link" in html
     assert 'id="topic-chips"' in html
+    assert 'id="hackathon-globe"' in html
+    assert 'data-lat="6.5' in html or "data-lat=" in html
+    assert (dist_dir / "globe.js").exists()
     assert 'class="skip-link"' in html
 
     # Verify invalid submissions (conference or non-HTTPS) are rejected cleanly

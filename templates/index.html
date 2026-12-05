@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{{ site_title }}</title>
-  <meta name="description" content="Weekly editorial directory of active hackathons, competitive coding, esports tournaments, and startup pitch events — Global/Online and Nigeria &amp; Africa." />
+  <meta name="description" content="Discover active hackathons, coding competitions, esports tournaments, and startup pitch events across Nigeria, Africa, and Global Online." />
   <link rel="alternate" type="application/rss+xml" title="{{ site_title }} RSS" href="feed.xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,134 +12,165 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body id="top">
-  <a class="skip-link" href="#events-grid">SKIP TO LISTINGS ↓</a>
+  <a class="skip-link" href="#events-grid">Jump to opportunities ↓</a>
 
-  <div class="shell">
-    <nav class="topbar" aria-label="Primary">
-      <div class="top-cell">
-        <a class="brand-link" href="#top">
-          <span class="brand-sq" aria-hidden="true"></span>
-          <span>{{ site_title }}</span>
-        </a>
-      </div>
-      <div class="top-cell top-feeds-cell">
-        <a class="feed-link" data-submit-link href="{{ submit_url or '#colophon-submit' }}"{% if submit_url %} target="_blank" rel="noopener noreferrer"{% endif %}>+ SUBMIT EVENT</a>
-        <span aria-hidden="true">·</span>
-        <a class="feed-link" href="calendar.ics">CAL (.ICS)</a>
-        <span aria-hidden="true">·</span>
-        <a class="feed-link" href="feed.xml">RSS</a>
-      </div>
-      <div class="top-cell top-date-cell">REV {{ date_short }}</div>
-      <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">PAPER</button>
-    </nav>
+  <nav class="topbar" aria-label="Primary">
+    <div class="topbar-inner">
+      <a class="brand-link" href="#top">
+        <span class="brand-sq" aria-hidden="true"></span>
+        <span>{{ site_title }}</span>
+      </a>
 
-    <div class="radar-ticker" aria-hidden="true">
-      <div class="ticker-track">
-        <span>LIVE RADAR // GLOBAL ONLINE + NIGERIA &amp; AFRICA</span>
-        <span>·</span>
-        <span>HACKATHONS</span>
-        <span>·</span>
-        <span>CODING &amp; CTF</span>
-        <span>·</span>
-        <span>ESPORTS TOURNAMENTS</span>
-        <span>·</span>
-        <span>STARTUP PITCH STAGES</span>
-        <span>·</span>
-        <span>UPDATED DAILY VIA GITHUB ACTIONS</span>
-        <span>·</span>
-        <span>LIVE RADAR // GLOBAL ONLINE + NIGERIA &amp; AFRICA</span>
-        <span>·</span>
-        <span>HACKATHONS</span>
-        <span>·</span>
-        <span>CODING &amp; CTF</span>
-        <span>·</span>
-        <span>ESPORTS TOURNAMENTS</span>
-        <span>·</span>
-        <span>STARTUP PITCH STAGES</span>
-        <span>·</span>
-        <span>UPDATED DAILY VIA GITHUB ACTIONS</span>
-        <span>·</span>
+      <div class="topbar-actions">
+        <a class="nav-pill" href="calendar.ics">Add to Calendar</a>
+        <a class="nav-pill nav-pill-primary" data-submit-link href="{{ submit_url or '#colophon-submit' }}"{% if submit_url %} target="_blank" rel="noopener noreferrer"{% endif %}>+ Submit Event</a>
+        <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">Light</button>
       </div>
     </div>
+  </nav>
 
-    <header class="masthead">
-      <div class="masthead-left">
-        <div class="issue-sticker">{{ issue_stamp }}</div>
-        <div class="kicker">INDEX // GLOBAL ONLINE + NIGERIA &amp; AFRICA</div>
+  <div class="radar-ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>Global Online + Nigeria &amp; Africa</span>
+      <span>·</span>
+      <span>Hackathons</span>
+      <span>·</span>
+      <span>Coding &amp; CTFs</span>
+      <span>·</span>
+      <span>Esports Tournaments</span>
+      <span>·</span>
+      <span>Startup Pitch Stages</span>
+      <span>·</span>
+      <span>Verified Daily</span>
+      <span>·</span>
+      <span>Global Online + Nigeria &amp; Africa</span>
+      <span>·</span>
+      <span>Hackathons</span>
+      <span>·</span>
+      <span>Coding &amp; CTFs</span>
+      <span>·</span>
+      <span>Esports Tournaments</span>
+      <span>·</span>
+      <span>Startup Pitch Stages</span>
+      <span>·</span>
+      <span>Verified Daily</span>
+      <span>·</span>
+    </div>
+  </div>
+
+  <div class="shell">
+    <header class="hero">
+      <div class="hero-left">
+        <div class="issue-sticker">{{ issue_stamp }} · Updated {{ date_short }}</div>
         <h1 class="masthead-title">
-          WEEKLY<br />
-          <span class="serif-mix">Opportunity</span> <span class="outline-word">RADAR</span>
+          Build, compete &amp; win <span class="serif-mix">worldwide</span> &amp; across Africa.
         </h1>
         <p class="masthead-deck">
-          Curated directory of active hackathons, competitive coding contests, esports tournaments, and startup pitch events. Refreshed daily; expired listings purged automatically.
+          Every open hackathon, CTF, coding contest, esports tournament, and startup pitch event in one calm, verified place — refreshed automatically every day.
         </p>
+
+        <div class="live-radar-card" aria-label="Live opportunity summary">
+          <div class="live-radar-head">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="live-kicker">LIVE RIGHT NOW</span>
+          </div>
+          <div class="live-headline">
+            <span id="stat-active" class="ledger-num">{{ "%02d"|format(metrics.active) }}</span>
+            <span class="live-headline-label">verified opportunities open</span>
+          </div>
+
+          <div class="live-groups">
+            <div class="live-group">
+              <span class="live-group-title">REGIONS</span>
+              <div class="live-pills">
+                <button type="button" class="stat-pill" data-globe-filter="africa">
+                  Nigeria &amp; Africa <strong id="stat-africa">{{ "%02d"|format(metrics.africa) }}</strong>
+                </button>
+                <button type="button" class="stat-pill" data-globe-filter="online">
+                  Global Online <strong>{{ "%02d"|format(metrics.online) }}</strong>
+                </button>
+              </div>
+            </div>
+
+            <div class="live-group">
+              <span class="live-group-title">ACTIVITY</span>
+              <div class="live-pills">
+                <button type="button" class="stat-pill" data-globe-filter="new">
+                  New This Week <strong id="stat-new">{{ "%02d"|format(metrics.new) }}</strong>
+                </button>
+                <button type="button" class="stat-pill" data-globe-filter="closing">
+                  Closing Soon <strong id="stat-closing">{{ "%02d"|format(metrics.closing) }}</strong>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-ctas">
+          <a class="hero-cta-primary" href="#directory-controls">Explore Opportunities ↓</a>
+          <a class="hero-cta-secondary" data-submit-link href="{{ submit_url or '#colophon-submit' }}"{% if submit_url %} target="_blank" rel="noopener noreferrer"{% endif %}>+ Submit an Event</a>
+        </div>
       </div>
 
-      <div class="masthead-right" aria-label="Directory metrics">
-        <div class="ledger-cell cutout">
-          <span class="ledger-label">01 // ACTIVE</span>
-          <span id="stat-active" class="ledger-num">{{ "%02d"|format(metrics.active) }}</span>
+      <div class="globe-stage" aria-label="Interactive world map of active opportunities">
+        <div class="globe-canvas-wrap">
+          <canvas id="hackathon-globe" aria-label="3D rotating globe showing active hackathon locations"></canvas>
+          <div id="globe-tooltip" class="globe-tooltip" hidden></div>
+          <div class="globe-controls" role="group" aria-label="Globe zoom controls">
+            <button id="globe-zoom-in" class="globe-ctrl-btn" type="button" aria-label="Zoom in">+</button>
+            <button id="globe-zoom-out" class="globe-ctrl-btn" type="button" aria-label="Zoom out">−</button>
+            <button id="globe-reset" class="globe-ctrl-btn" type="button" aria-label="Reset globe view">↺</button>
+          </div>
         </div>
-        <div class="ledger-cell">
-          <span class="ledger-label">02 // NEW THIS WK</span>
-          <span id="stat-new" class="ledger-num">{{ "%02d"|format(metrics.new) }}</span>
-        </div>
-        <div class="ledger-cell">
-          <span class="ledger-label">03 // CLOSING SOON</span>
-          <span id="stat-closing" class="ledger-num">{{ "%02d"|format(metrics.closing) }}</span>
-        </div>
-        <div class="ledger-cell">
-          <span class="ledger-label">04 // NG &amp; AFRICA</span>
-          <span id="stat-africa" class="ledger-num">{{ "%02d"|format(metrics.africa) }}</span>
-        </div>
+        <p class="globe-caption">DRAG TO SPIN · CLICK ANY PIN TO JUMP TO EVENT</p>
       </div>
     </header>
 
-    <nav id="category-tabs" class="cat-strip" aria-label="Event categories">
-      {% for cat in categories %}
-      <button
-        type="button"
-        aria-pressed="{{ 'true' if loop.first else 'false' }}"
-        class="tab-btn{{ ' active' if loop.first else '' }}"
-        data-cat="{{ cat.key }}"
-      >
-        <span><span class="tab-num">{{ "%02d"|format(loop.index) }}</span>{{ cat.short }}</span>
-        <span class="tab-count" data-cat-count="{{ cat.key }}">{{ "%02d"|format(cat.count) }}</span>
-      </button>
-      {% endfor %}
-    </nav>
+    <section id="directory-controls" class="directory-toolbar" aria-label="Search and filters">
+      <nav id="category-tabs" class="cat-strip" aria-label="Event categories">
+        {% for cat in categories %}
+        <button
+          type="button"
+          aria-pressed="{{ 'true' if loop.first else 'false' }}"
+          class="tab-btn{{ ' active' if loop.first else '' }}"
+          data-cat="{{ cat.key }}"
+        >
+          <span>{{ cat.short }}</span>
+          <span class="tab-count" data-cat-count="{{ cat.key }}">{{ "%02d"|format(cat.count) }}</span>
+        </button>
+        {% endfor %}
+      </nav>
 
-    <section class="toolbar-wrap" aria-label="Search and filters">
       <div class="toolbar-top">
         <div class="search-box">
-          <label for="search-input" class="search-prefix">FIND //</label>
+          <label for="search-input" class="search-prefix" aria-hidden="true">⌕</label>
           <input
             id="search-input"
             class="search-input"
             type="search"
             aria-label="Search opportunities by title, city, stack, or prize"
-            placeholder="Search title, city, stack, prize..."
+            placeholder="Search by title, country, tech stack, or prize..."
             autocomplete="off"
           />
           <span class="kbd-hint" aria-hidden="true">/</span>
         </div>
 
         <div class="view-toggle" role="group" aria-label="Layout mode">
-          <button id="view-grid-btn" class="view-btn active" type="button" aria-pressed="true">GRID</button>
-          <button id="view-list-btn" class="view-btn" type="button" aria-pressed="false">INDEX</button>
+          <button id="view-grid-btn" class="view-btn active" type="button" aria-pressed="true">Cards</button>
+          <button id="view-list-btn" class="view-btn" type="button" aria-pressed="false">Compact</button>
         </div>
       </div>
 
       <div class="filters-row">
         <div id="quick-chips" class="chips" role="group" aria-label="Quick status and region filters">
           <button type="button" class="chip-btn active" data-chip="all" aria-pressed="true">All</button>
-          <button type="button" class="chip-btn" data-chip="new" aria-pressed="false">New [<span data-chip-count="new">{{ "%02d"|format(metrics.new) }}</span>]</button>
-          <button type="button" class="chip-btn" data-chip="closing" aria-pressed="false">Closing Soon [<span data-chip-count="closing">{{ "%02d"|format(metrics.closing) }}</span>]</button>
-          <button type="button" class="chip-btn" data-chip="africa" aria-pressed="false">Nigeria &amp; Africa [<span data-chip-count="africa">{{ "%02d"|format(metrics.africa) }}</span>]</button>
-          <button type="button" class="chip-btn" data-chip="online" aria-pressed="false">Online [<span data-chip-count="online">{{ "%02d"|format(metrics.online) }}</span>]</button>
-          <button type="button" class="chip-btn" data-chip="saved" aria-pressed="false">Saved [<span data-chip-count="saved">00</span>]</button>
+          <button type="button" class="chip-btn" data-chip="new" aria-pressed="false">New <span class="chip-badge" data-chip-count="new">{{ "%02d"|format(metrics.new) }}</span></button>
+          <button type="button" class="chip-btn" data-chip="closing" aria-pressed="false">Closing Soon <span class="chip-badge" data-chip-count="closing">{{ "%02d"|format(metrics.closing) }}</span></button>
+          <button type="button" class="chip-btn" data-chip="africa" aria-pressed="false">Nigeria &amp; Africa <span class="chip-badge" data-chip-count="africa">{{ "%02d"|format(metrics.africa) }}</span></button>
+          <button type="button" class="chip-btn" data-chip="online" aria-pressed="false">Online <span class="chip-badge" data-chip-count="online">{{ "%02d"|format(metrics.online) }}</span></button>
+          <button type="button" class="chip-btn" data-chip="saved" aria-pressed="false">Saved <span class="chip-badge" data-chip-count="saved">00</span></button>
         </div>
-        <div id="results-count" class="results-meta">SHOWING {{ "%02d"|format(metrics.active) }} OF {{ "%02d"|format(metrics.active) }}</div>
+        <div id="results-count" class="results-meta">Showing {{ "%02d"|format(metrics.active) }} of {{ "%02d"|format(metrics.active) }}</div>
       </div>
 
       <div id="topic-chips" class="chips topic-chips" role="group" aria-label="Skill and topic filters">
@@ -150,7 +181,7 @@
           data-topic="{{ tp.key }}"
           aria-pressed="{{ 'true' if loop.first else 'false' }}"
         >
-          {{ tp.label }}{% if tp.key != 'all' %} [<span data-topic-count="{{ tp.key }}">{{ "%02d"|format(tp.count) }}</span>]{% endif %}
+          {{ tp.label }}{% if tp.key != 'all' %} <span class="chip-badge" data-topic-count="{{ tp.key }}">{{ "%02d"|format(tp.count) }}</span>{% endif %}
         </button>
         {% endfor %}
       </div>
@@ -159,7 +190,7 @@
     <main id="events-grid" class="listings view-grid" aria-live="polite">
       {% for ev in cards %}
       <article
-        class="card{{ ' is-lead' if loop.first and (cards|length) > 2 else '' }}"
+        class="card"
         data-card
         data-id="{{ ev.id }}"
         data-category="{{ ev.category }}"
@@ -171,30 +202,35 @@
         data-start="{{ ev.start_date }}"
         data-end="{{ ev.end_date }}"
         data-deadline="{{ ev.deadline }}"
+        data-lat="{{ ev.lat }}"
+        data-lon="{{ ev.lon }}"
+        data-pin-label="{{ ev.pin_label }}"
       >
         <div class="card-body">
           <div class="card-header">
             <div class="index-cluster">
-              <span class="idx-num" data-idx-num>{{ ev.index_pad }}</span>
               <span class="cat-tag">{{ ev.category_short }}</span>
               {% if ev.is_new %}
-              <span class="stamp-new">NEW</span>
+              <span class="stamp-new">New</span>
               {% endif %}
               <span class="stamp-status{{ ' closing' if ev.status == 'closing_soon' else '' }}" data-status-badge>{{ ev.status_label }}</span>
               <span class="rich-pill countdown-pill" data-countdown{{ '' if ev.countdown else ' hidden' }}>{{ ev.countdown }}</span>
             </div>
-            <button type="button" class="save-btn" data-save-id="{{ ev.id }}" aria-label="Bookmark {{ ev.name }}">SAVE</button>
+            <button type="button" class="save-btn" data-save-id="{{ ev.id }}" aria-label="Bookmark {{ ev.name }}">Save</button>
           </div>
+
           <h2 class="card-title">
             <a href="{{ ev.url }}" target="_blank" rel="noopener noreferrer">{{ ev.name }}</a>
           </h2>
+
           {% if ev.summary %}
           <p class="card-summary">{{ ev.summary }}</p>
           {% endif %}
+
           <div class="rich-pills">
             {% if ev.prize_pool %}<span class="rich-pill prize-pill">PRIZE · {{ ev.prize_pool }}</span>{% endif %}
-            {% if ev.cost %}<span class="rich-pill">COST · {{ ev.cost }}</span>{% endif %}
-            {% if ev.team_size %}<span class="rich-pill">TEAM · {{ ev.team_size }}</span>{% endif %}
+            {% if ev.cost %}<span class="rich-pill">{{ ev.cost }}</span>{% endif %}
+            {% if ev.team_size %}<span class="rich-pill">Team {{ ev.team_size }}</span>{% endif %}
             <span class="rich-pill">SCOPE · {{ ev.region_label }}{% if ev.eligibility %} ({{ ev.eligibility }}){% endif %}</span>
             {% for tag in ev.tags %}
             <button type="button" class="tag-pill" data-tag-filter="{{ tag }}">#{{ tag }}</button>
@@ -205,54 +241,57 @@
         <div class="card-bottom">
           <div class="meta-table">
             <div class="meta-row">
-              <span class="meta-key">WHEN</span>
+              <span class="meta-key">Dates</span>
               <span class="meta-val">{{ ev.dates_line }}</span>
             </div>
             <div class="meta-row">
-              <span class="meta-key">WHERE</span>
+              <span class="meta-key">Where</span>
               <span class="meta-val">{{ ev.format_label }} · {{ ev.location }}</span>
             </div>
             <div class="meta-row">
-              <span class="meta-key">SOURCE</span>
+              <span class="meta-key">Source</span>
               <span class="meta-val">
                 <span class="source-badge">{{ ev.source_label }}</span> · VERIFIED {{ ev.last_verified }}
                 {% if ev.report_url %}
-                · <a class="report-link" data-report-link href="{{ ev.report_url }}" target="_blank" rel="noopener noreferrer">REPORT</a>
+                · <a class="report-link" data-report-link href="{{ ev.report_url }}" target="_blank" rel="noopener noreferrer">Report</a>
                 {% else %}
-                <span data-report-slot data-event-title="{{ ev.name }}" hidden> · <a class="report-link" target="_blank" rel="noopener noreferrer" href="#">REPORT</a></span>
+                <span data-report-slot data-event-title="{{ ev.name }}" hidden> · <a class="report-link" target="_blank" rel="noopener noreferrer" href="#">Report</a></span>
                 {% endif %}
               </span>
             </div>
           </div>
-          <button type="button" class="save-btn list-save-btn" data-save-id="{{ ev.id }}" aria-label="Bookmark {{ ev.name }}">SAVE</button>
-          <a class="cta-link" href="{{ ev.url }}" target="_blank" rel="noopener noreferrer"><span>REGISTER</span> <span class="cta-arrow" aria-hidden="true">↗</span></a>
+          <button type="button" class="save-btn list-save-btn" data-save-id="{{ ev.id }}" aria-label="Bookmark {{ ev.name }}">Save</button>
+          <a class="cta-link" href="{{ ev.url }}" target="_blank" rel="noopener noreferrer"><span>Apply</span> <span class="cta-arrow" aria-hidden="true">↗</span></a>
         </div>
       </article>
       {% endfor %}
 
       <div id="empty-state" class="empty-state"{{ ' hidden' if cards else '' }}>
-        <h3>Nothing in this cut.</h3>
+        <h3>No matching opportunities found</h3>
         <p id="empty-state-msg">
-          {% if cards %}NO ENTRIES MATCH YOUR ACTIVE QUERY OR FILTER SELECTION.{% else %}NO ACTIVE QUALIFYING EVENTS IN STORE RIGHT NOW — CHECK BACK AFTER NEXT DISCOVERY RUN.{% endif %}
+          {% if cards %}Try clearing a filter or searching a broader keyword.{% else %}No active qualifying events right now — check back after the next automated discovery run.{% endif %}
         </p>
-        <button type="button" class="reset-btn" id="reset-filters-btn"{{ '' if cards else ' hidden' }}>RESET FILTERS</button>
+        <button type="button" class="reset-btn" id="reset-filters-btn"{{ '' if cards else ' hidden' }}>Reset all filters</button>
       </div>
     </main>
 
     <footer class="toc-footer">
       <div class="toc-banner">
-        <h2 class="toc-heading">Table of Contents</h2>
-        <span class="toc-sub">EDITION {{ date_short }} · <span id="toc-total">{{ metrics.active }}</span> VERIFIED ENTRIES</span>
+        <div>
+          <h2 class="toc-heading">Explore Directory</h2>
+          <span class="toc-sub">Edition {{ date_short }} · <span id="toc-total">{{ metrics.active }}</span> verified opportunities</span>
+        </div>
+        <a class="export-btn" href="#top">↑ Back to top</a>
       </div>
 
       <div class="toc-grid">
         <div class="toc-col">
-          <h3 class="toc-col-title">§ 01 // SECTIONS</h3>
+          <h3 class="toc-col-title">Categories</h3>
           <ul id="toc-categories" class="toc-list">
             {% for cat in categories %}
             <li>
               <button type="button" class="toc-link" data-toc-cat="{{ cat.key }}">
-                <span>{{ "%02d"|format(loop.index) }} · {{ cat.short }}</span>
+                <span>{{ cat.short }}</span>
                 <span class="toc-dots"></span>
                 <span data-toc-cat-count="{{ cat.key }}">{{ "%02d"|format(cat.count) }}</span>
               </button>
@@ -262,37 +301,36 @@
         </div>
 
         <div class="toc-col">
-          <h3 class="toc-col-title">§ 02 // QUICK CUTS</h3>
+          <h3 class="toc-col-title">Quick Filters</h3>
           <ul id="toc-filters" class="toc-list">
-            <li><button type="button" class="toc-link" data-toc-chip="new"><span>New</span><span class="toc-dots"></span><span data-toc-chip-count="new">{{ "%02d"|format(metrics.new) }}</span></button></li>
+            <li><button type="button" class="toc-link" data-toc-chip="new"><span>New This Week</span><span class="toc-dots"></span><span data-toc-chip-count="new">{{ "%02d"|format(metrics.new) }}</span></button></li>
             <li><button type="button" class="toc-link" data-toc-chip="closing"><span>Closing Soon</span><span class="toc-dots"></span><span data-toc-chip-count="closing">{{ "%02d"|format(metrics.closing) }}</span></button></li>
             <li><button type="button" class="toc-link" data-toc-chip="africa"><span>Nigeria &amp; Africa</span><span class="toc-dots"></span><span data-toc-chip-count="africa">{{ "%02d"|format(metrics.africa) }}</span></button></li>
-            <li><button type="button" class="toc-link" data-toc-chip="online"><span>Online</span><span class="toc-dots"></span><span data-toc-chip-count="online">{{ "%02d"|format(metrics.online) }}</span></button></li>
-            <li><button type="button" class="toc-link" data-toc-chip="saved"><span>Saved</span><span class="toc-dots"></span><span data-toc-chip-count="saved">00</span></button></li>
+            <li><button type="button" class="toc-link" data-toc-chip="online"><span>Online Globally</span><span class="toc-dots"></span><span data-toc-chip-count="online">{{ "%02d"|format(metrics.online) }}</span></button></li>
+            <li><button type="button" class="toc-link" data-toc-chip="saved"><span>Saved Bookmarks</span><span class="toc-dots"></span><span data-toc-chip-count="saved">00</span></button></li>
           </ul>
         </div>
 
         <div class="toc-col" id="colophon-submit">
-          <h3 class="toc-col-title">§ 03 // COMMUNITY &amp; FEEDS</h3>
+          <h3 class="toc-col-title">Host or Share</h3>
           <p class="colophon-text">
-            {{ site_title }} tracks open builders' opportunities across software, competitive programming, gaming, and venture pitch stages. Organizers &amp; students can submit events via GitHub Issues.
+            Organizing a hackathon, CTF, tournament, or pitch day open to students in Africa or worldwide online? Submit it in 30 seconds or sync deadlines to your calendar.
           </p>
           <div class="colophon-actions">
-            <a class="top-anchor" data-submit-link href="{{ submit_url or '#top' }}"{% if submit_url %} target="_blank" rel="noopener noreferrer"{% endif %}>+ SUBMIT EVENT</a>
-            <a class="export-btn" href="calendar.ics">↓ .ICS CALENDAR</a>
-            <a class="export-btn" href="feed.xml">↓ RSS FEED</a>
-            <a class="export-btn" href="#top">↑ TOP</a>
+            <a class="top-anchor" data-submit-link href="{{ submit_url or '#top' }}"{% if submit_url %} target="_blank" rel="noopener noreferrer"{% endif %}>+ Submit an Event</a>
+            <a class="export-btn" href="calendar.ics">↓ Sync Calendar (.ics)</a>
           </div>
         </div>
       </div>
 
       <div class="toc-bottom">
         <span>{{ site_title }}</span>
-        <span>LAST REFRESH // {{ updated_label }}</span>
+        <span>Last refreshed {{ updated_label }}</span>
       </div>
     </footer>
   </div>
 
   <script src="app.js" defer></script>
+  <script src="globe.js" defer></script>
 </body>
 </html>
