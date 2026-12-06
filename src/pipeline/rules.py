@@ -163,6 +163,14 @@ _DIRECTORY_PATHS: tuple[tuple[str, set[str]], ...] = (
 )
 _BLOG_HOSTS = ("medium.com", "substack.com", "hashnode.dev", "dev.to")
 
+# Recruitment calls for event staff are not opportunities to participate.
+STAFFING_CALL_RE = re.compile(
+    r"\b(?:(?:judges?|mentors?|volunteers?|speakers?|sponsors?)\s+(?:needed|wanted)|"
+    r"call\s+for\s+(?:judges?|mentors?|volunteers?|speakers?|sponsors?)|"
+    r"(?:become|apply\s+(?:as|to\s+be))\s+an?\s+(?:judge|mentor|volunteer|sponsor))\b",
+    re.I,
+)
+
 
 @dataclass(frozen=True)
 class RuleResult:
@@ -244,6 +252,8 @@ def evaluate(event: Event, today: date | None = None) -> RuleResult:
         return RuleResult(False, f"unknown format '{event.format}'")
     if today is not None and has_stale_edition_year(event.name, today):
         return RuleResult(False, f"past edition year in title ('{event.name}')")
+    if STAFFING_CALL_RE.search(event.name):
+        return RuleResult(False, "staffing call (judges/mentors/volunteers), not for entrants")
     reason = non_competitive_reason(event.name, event.summary)
     if reason:
         return RuleResult(False, reason)

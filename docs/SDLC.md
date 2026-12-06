@@ -20,6 +20,7 @@ HackSearch is an automated, always-current opportunity radar where software engi
 - **Community submissions** via GitHub Issue form with maintainer `approved`-label auto-ingest workflow, plus **single deduplicated `[pipeline-health]` issue** alerting.
 
 ### Out of Scope (v2.0)
+> **Superseded for v3:** opportunity-scope expansion, Supabase-backed accounts, notifications, and Expo native mobile apps are now planned. See [ROADMAP.md](ROADMAP.md).
 - Messaging bots (Telegram, WhatsApp), email newsletters, user accounts/authentication, subscriber databases, team formation, payments, native mobile apps, and FR-11 (past winners archive links — deferred to v2.1+).
 
 ---

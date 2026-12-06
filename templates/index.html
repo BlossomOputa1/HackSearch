@@ -1,9 +1,12 @@
+{% macro wordmark(extra_class="") -%}
+<span class="wordmark {{ extra_class }}" data-wordmark><span class="wm-sr">{{ site_title }}</span><span class="wm-letters" aria-hidden="true">{% for ch in site_title %}<span class="wm-ch" style="--i:{{ loop.index0 }}">{{ ch }}</span>{% endfor %}</span><span class="wm-scan" aria-hidden="true"></span></span>
+{%- endmacro %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>{{ site_title }}</title>
+  <title>{{ site_title }} — Hackathons, Coding Contests &amp; Opportunities for Builders</title>
   <meta name="description" content="Discover active hackathons, coding competitions, esports tournaments, and startup pitch events across Nigeria, Africa, and Global Online." />
   <link rel="alternate" type="application/rss+xml" title="{{ site_title }} RSS" href="feed.xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,13 +19,13 @@
 
   <nav class="topbar" aria-label="Primary">
     <div class="topbar-inner">
-      <a class="brand-link" href="#top">
+      <a class="brand-link" href="#top" data-wordmark-host>
         <span class="brand-sq" aria-hidden="true"></span>
-        <span>{{ site_title }}</span>
+        {{ wordmark() }}
       </a>
 
       <div class="topbar-actions">
-        <a class="nav-pill" href="calendar.ics">Add to Calendar</a>
+        <a class="nav-pill" href="calendar.ics" download="hacksearch-deadlines.ics" data-calendar-open>Add to Calendar</a>
         <a class="nav-pill nav-pill-primary" data-submit-link href="{{ submit_url or '#colophon-submit' }}"{% if submit_url %} target="_blank" rel="noopener noreferrer"{% endif %}>+ Submit Event</a>
         <button id="theme-toggle" class="theme-btn" type="button" aria-label="Toggle color theme">Light</button>
       </div>
@@ -318,17 +321,48 @@
           </p>
           <div class="colophon-actions">
             <a class="top-anchor" data-submit-link href="{{ submit_url or '#top' }}"{% if submit_url %} target="_blank" rel="noopener noreferrer"{% endif %}>+ Submit an Event</a>
-            <a class="export-btn" href="calendar.ics">↓ Sync Calendar (.ics)</a>
+            <a class="export-btn" href="calendar.ics" download="hacksearch-deadlines.ics" data-calendar-open>↓ Sync Calendar (.ics)</a>
           </div>
         </div>
       </div>
 
       <div class="toc-bottom">
-        <span>{{ site_title }}</span>
+        {{ wordmark("wordmark-footer") }}
         <span>Last refreshed {{ updated_label }}</span>
       </div>
     </footer>
   </div>
+
+  <dialog id="calendar-modal" class="cal-modal" aria-labelledby="cal-modal-title">
+    <div class="cal-modal-card">
+      <div class="cal-modal-head">
+        <div>
+          <span class="cal-kicker">CALENDAR SYNC</span>
+          <h2 id="cal-modal-title" class="cal-title">Add HackSearch deadlines</h2>
+        </div>
+        <button type="button" class="cal-close" data-cal-close aria-label="Close calendar dialog">&times;</button>
+      </div>
+      <p class="cal-desc">Subscribe once so new hackathons, contests, and deadlines stay synced automatically, or download a snapshot.</p>
+      <div class="cal-actions">
+        <a id="cal-google" class="cal-option cal-option-primary" href="#" target="_blank" rel="noopener noreferrer">
+          <span><strong>Google Calendar</strong><small>Subscribe online (auto-updates)</small></span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a id="cal-webcal" class="cal-option" href="#">
+          <span><strong>Apple Calendar &amp; Outlook</strong><small>Open via webcal:// subscription</small></span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a class="cal-option" href="calendar.ics" download="hacksearch-deadlines.ics">
+          <span><strong>Download .ics file</strong><small>Import manually into any calendar app</small></span>
+          <span aria-hidden="true">↓</span>
+        </a>
+        <button type="button" id="cal-copy" class="cal-option">
+          <span><strong id="cal-copy-label">Copy calendar feed URL</strong><small id="cal-copy-url">calendar.ics</small></span>
+          <span aria-hidden="true">⧉</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
 
   <script src="app.js" defer></script>
   <script src="globe.js" defer></script>

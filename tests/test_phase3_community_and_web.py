@@ -197,7 +197,7 @@ def test_strict_rfc5545_ics_calendar_validation() -> None:
         prize_pool="₦25,000,000",
         source="community",
     )
-    ics_bytes = render_ics([ev], now=now, site_title="Weekly Opportunity Radar").encode("utf-8")
+    ics_bytes = render_ics([ev], now=now, site_title="HackSearch").encode("utf-8")
     # Valid UTF-8 & CRLF line endings
     ics_text = ics_bytes.decode("utf-8")
     assert "\r\n" in ics_text

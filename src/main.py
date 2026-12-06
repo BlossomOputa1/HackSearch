@@ -137,6 +137,8 @@ def _collect_web_fallback(
         report.record_drop(ev.name, ev.url, "rules", reason, ev.source)
 
     stat.kept = len(verified)
+    if "web-search" in source_health:
+        source_health["web-search"]["last_kept"] = stat.kept
     return verified
 
 
@@ -267,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         site_url=config.site_url,
         repo_url=config.repo_url,
         new_window_days=config.new_window_days,
+        source_health=source_health,
         logger=logger,
     )
 

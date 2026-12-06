@@ -98,7 +98,7 @@ def render_ics(events: list[Event], now: datetime, site_title: str) -> str:
     lines = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
-        "PRODID:-//HackSearch//Weekly Opportunity Radar v2.0//EN",
+        "PRODID:-//HackSearch//HackSearch v2.0//EN",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
         f"X-WR-CALNAME:{_ics_escape(site_title)}",

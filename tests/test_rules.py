@@ -113,3 +113,21 @@ def test_url_grounding_normalization_and_prompt_injection_hygiene() -> None:
     assert "beginner-friendly" in events[0].tags
     assert "student-only" in events[0].tags
     assert "has-prize" in events[0].tags
+
+
+def test_rejects_staffing_calls_but_keeps_participant_events() -> None:
+    def online(name: str) -> Event:
+        return Event(
+            id=f"https://{abs(hash(name))}.devpost.com",
+            name=name,
+            url=f"https://{abs(hash(name))}.devpost.com",
+            category="hackathon",
+            format="online",
+            location="Global (Online)",
+        )
+
+    for bad in ("SafeSpace Hacks - Judges Needed", "Call for Mentors: AI Hack 2027"):
+        result = evaluate(online(bad))
+        assert not result.accepted
+        assert "staffing call" in result.reason
+    assert evaluate(online("Mentorship Hackathon 2027")).accepted

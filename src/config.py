@@ -58,7 +58,7 @@ class Config:
     # Store, schedule rules & output
     store_path: Path = field(default_factory=lambda: Path("data/events.json"))
     dist_dir: Path = field(default_factory=lambda: Path("dist"))
-    site_title: str = "Weekly Opportunity Radar"
+    site_title: str = "HackSearch"
     site_url: str = ""
     repo_url: str = ""
     closing_window_days: int = 7
@@ -97,7 +97,7 @@ class Config:
             max_events_per_category=max(1, _int("MAX_EVENTS_PER_CATEGORY", 8)),
             store_path=Path(_str("STORE_PATH", "data/events.json")),
             dist_dir=Path(_str("DIST_DIR", "dist")),
-            site_title=_str("SITE_TITLE", "Weekly Opportunity Radar"),
+            site_title=_str("SITE_TITLE", "HackSearch"),
             site_url=_str("SITE_URL", default_site_url).rstrip("/"),
             repo_url=_str("REPO_URL", default_repo_url).rstrip("/"),
             closing_window_days=max(1, _int("CLOSING_WINDOW_DAYS", 7)),

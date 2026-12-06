@@ -80,7 +80,7 @@ def test_build_static_site_prerenders_cards_and_feeds(tmp_path: Path) -> None:
     ev2.location = "Lagos, Nigeria"
 
     dist = tmp_path / "dist"
-    build_static_site([ev1, ev2], now=now, dist_dir=dist, site_title="Weekly Opportunity Radar")
+    build_static_site([ev1, ev2], now=now, dist_dir=dist, site_title="HackSearch")
 
     html = (dist / "index.html").read_text(encoding="utf-8")
     rss = (dist / "feed.xml").read_text(encoding="utf-8")
@@ -105,3 +105,47 @@ def test_build_static_site_prerenders_cards_and_feeds(tmp_path: Path) -> None:
     assert "Total Active Events: 2" in digest
     cfg = Config.from_env()
     assert cfg.closing_window_days >= 1
+
+
+def test_build_static_site_writes_versioned_json_api_and_wordmark(tmp_path: Path) -> None:
+    import json
+
+    now = datetime(2026, 12, 4, 9, 0, tzinfo=WAT)
+    ev1 = _sample_event()
+    dist = tmp_path / "dist"
+    health = {
+        "devpost": {
+            "consecutive_zeros": 0,
+            "last_ok": "2026-12-04",
+            "last_run": "2026-12-04",
+            "last_fetched": 12,
+            "last_kept": 5,
+            "last_error": None,
+        }
+    }
+    build_static_site(
+        [ev1],
+        now=now,
+        dist_dir=dist,
+        site_title="HackSearch",
+        site_url="https://blossomoputa1.github.io/HackSearch/",
+        source_health=health,
+    )
+
+    html = (dist / "index.html").read_text(encoding="utf-8")
+    assert 'data-wordmark' in html
+    assert '<span class="wm-sr">HackSearch</span>' in html
+
+    events_doc = json.loads((dist / "api" / "v1" / "events.json").read_text(encoding="utf-8"))
+    meta_doc = json.loads((dist / "api" / "v1" / "meta.json").read_text(encoding="utf-8"))
+
+    assert events_doc["api_version"] == "1.0"
+    assert events_doc["count"] == 1
+    item = events_doc["events"][0]
+    assert item["slug"].startswith("pan-african-ai-hackathon-")
+    assert item["geo"]["label"]
+    assert item["category_label"] == "Hackathons"
+
+    assert meta_doc["active_count"] == 1
+    assert meta_doc["source_health"]["devpost"]["last_kept"] == 5
+    assert meta_doc["endpoints"]["events"] == "api/v1/events.json"

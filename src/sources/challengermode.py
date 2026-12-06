@@ -11,8 +11,7 @@ from src.models import Event
 from src.pipeline.dates import to_iso
 from src.pipeline.normalize import canonicalize_url, clean_optional, infer_tags
 from src.pipeline.rules import is_https
-from src.sources.devpost import DEVPOST_API_URL, parse_devpost_events
-from src.sources.http import fetch_https_json, fetch_https_text, strip_html
+from src.sources.http import fetch_https_text, strip_html
 
 CHALLENGERMODE_URLS: tuple[str, ...] = ("https://www.challengermode.com/",)
 _NEXT_DATA_RE = re.compile(r'<script[^>]+id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.I | re.S)
@@ -153,16 +152,7 @@ class ChallengermodeSource:
                     collected.setdefault(ev.id, ev)
             except Exception:  # noqa: BLE001
                 continue
-        # Supplement with open Gaming & Game-Jam competitions from Devpost's Gaming feed
-        try:
-            gaming_json = fetch_https_json(
-                DEVPOST_API_URL,
-                params={"status[]": ["upcoming", "open"], "search": "game", "page": 1},
-            )
-            for ev in parse_devpost_events(gaming_json):
-                ev.category = "esports"
-                ev.source = "challengermode" if "challengermode" in ev.url else "devpost"
-                collected.setdefault(ev.id, ev)
-        except Exception:  # noqa: BLE001
-            pass
+        # NOTE: Devpost "game" search results used to be force-relabelled as esports here.
+        # Devpost search is fuzzy and returned ordinary hackathons, so game jams now stay in
+        # the `hackathon` category via DevpostSource; this source only yields real tournaments.
         return list(collected.values())

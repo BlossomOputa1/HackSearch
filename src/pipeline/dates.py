@@ -157,7 +157,10 @@ def compute_status(
         return "closing_soon"
     if s is not None and s <= today:
         return "ongoing"
-    if s is not None and (s - today).days <= window_days:
+    # A start date only acts as the effective cutoff when no deadline/end is known
+    # (e.g. contests where registration closes at kickoff). Otherwise "starts soon"
+    # must not be mislabelled as "closing soon".
+    if d is None and e is None and s is not None and (s - today).days <= window_days:
         return "closing_soon"
     return "open"
 

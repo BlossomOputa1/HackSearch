@@ -1,8 +1,8 @@
-# HackSearch v2.0 — Weekly Tech, Gaming & Startup Opportunity Radar
+# HackSearch — Hackathons, Contests & Career Opportunities for Builders
 
 A 100% static, mobile-first opportunity radar for software engineering and computing students across **Nigeria, Africa, and Global/Online**. Powered by Python 3.11+, a persistent `data/events.json` store, Jinja2 templates, and scheduled **GitHub Actions** deploying directly to **GitHub Pages**.
 
-See [docs/SDLC.md](docs/SDLC.md) for the full v2.0 Requirements & SDLC Specification.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for the v3 product roadmap (career engine + Expo mobile app) and [docs/SDLC.md](docs/SDLC.md) for the v2.0 Requirements & SDLC Specification.
 
 ---
 

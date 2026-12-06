@@ -126,10 +126,85 @@ input:focus-visible {
   min-width: 0;
 }
 
-.brand-link span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* HackSearch wordmark — set in the hero's highlighted serif italic */
+.wordmark {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.45em;
+  line-height: 1;
+  letter-spacing: -0.01em;
   white-space: nowrap;
+  padding: 2px 3px 3px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.wordmark-footer {
+  font-size: 20px;
+  color: var(--text);
+}
+
+.wm-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.wm-letters { display: inline-flex; }
+
+.wm-ch {
+  display: inline-block;
+  transform-origin: 50% 85%;
+  will-change: transform;
+}
+
+/* "Search hit" band: inverts the letters as it sweeps across (works in both themes) */
+.wm-scan {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: #ffffff;
+  mix-blend-mode: difference;
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.wordmark.is-playing .wm-ch {
+  animation: wm-wave 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--i) * 38ms);
+}
+
+.wordmark.is-playing .wm-scan {
+  animation: wm-scan 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.brand-link .brand-sq { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.brand-link:has(.wordmark.is-playing) .brand-sq { transform: scale(1.6); }
+.brand-link:active .wordmark { transform: scale(0.97); }
+.wordmark { transition: transform 0.15s ease; }
+
+@keyframes wm-wave {
+  0% { transform: translateY(0) rotate(0); }
+  35% { transform: translateY(-0.26em) rotate(-6deg); }
+  65% { transform: translateY(0.04em) rotate(2deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+
+@keyframes wm-scan {
+  0% { transform: scaleX(0); transform-origin: left center; }
+  48% { transform: scaleX(1); transform-origin: left center; }
+  52% { transform: scaleX(1); transform-origin: right center; }
+  100% { transform: scaleX(0); transform-origin: right center; }
 }
 
 .brand-sq {
@@ -1332,4 +1407,108 @@ input:focus-visible {
   }
   .ticker-track { animation: none !important; transform: none !important; }
   .brand-sq::after, .stamp-status.closing::before, .live-dot { animation: none !important; }
+  .wordmark.is-playing .wm-ch, .wordmark.is-playing .wm-scan { animation: none !important; }
+}
+
+@media (max-width: 380px) {
+  .brand-link .wordmark { font-size: 1.25em; }
+}
+
+/* Add-to-Calendar Modal */
+.cal-modal {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  max-width: 440px;
+  width: calc(100% - 32px);
+}
+.cal-modal::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+}
+.cal-modal-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.cal-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cal-kicker {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.cal-title {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+.cal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cal-desc {
+  margin: 10px 0 18px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.cal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cal-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface-elevated);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.cal-option:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+.cal-option strong { display: block; font-weight: 600; }
+.cal-option small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  word-break: break-all;
+}
+.cal-option-primary {
+  background: var(--inv-bg);
+  color: var(--inv-fg);
+  border-color: var(--inv-bg);
+}
+.cal-option-primary small {
+  color: color-mix(in srgb, var(--inv-fg) 72%, transparent);
 }

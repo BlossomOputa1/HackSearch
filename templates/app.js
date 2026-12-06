@@ -22,6 +22,33 @@
 
   const pad2 = n => String(n).padStart(2, "0");
 
+  // HackSearch wordmark: replay a letter wave + "search hit" sweep on hover, tap, or keyboard focus
+  document.querySelectorAll("[data-wordmark]").forEach(wm => {
+    const host = wm.closest("[data-wordmark-host]") || wm;
+    let lastPlay = 0;
+    const play = () => {
+      if (reducedMotion) return;
+      const t = performance.now();
+      if (t - lastPlay < 120) return; // pointerenter + pointerdown fire together on touch
+      lastPlay = t;
+      wm.classList.remove("is-playing");
+      void wm.offsetWidth;
+      wm.classList.add("is-playing");
+    };
+    host.addEventListener("pointerenter", e => {
+      if (e.pointerType === "mouse" || e.pointerType === "pen") play();
+    });
+    host.addEventListener("pointerdown", play);
+    host.addEventListener("focus", () => {
+      if (host.matches(":focus-visible")) play();
+    });
+    wm.addEventListener("animationend", e => {
+      if (e.target.classList.contains("wm-scan")) wm.classList.remove("is-playing");
+    });
+  });
+  const introMark = document.querySelector(".brand-link [data-wordmark]");
+  if (introMark && !reducedMotion) setTimeout(() => introMark.classList.add("is-playing"), 650);
+
   // Auto-derive GitHub repo submission/report links when hosted on *.github.io/<repo>/
   const ghPagesMatch = window.location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i);
   const pathSeg = window.location.pathname.split("/").filter(Boolean)[0];
@@ -81,7 +108,8 @@
               ? `${targetDelta}d left`
               : `${Math.max(2, Math.round(targetDelta / 30))}mo left`;
     }
-    if ((dDue !== null && dDue <= 7) || (dEnd !== null && dEnd <= 7) || (dStart !== null && dStart >= 0 && dStart <= 7)) {
+    const startIsCutoff = dDue === null && dEnd === null;
+    if ((dDue !== null && dDue <= 7) || (dEnd !== null && dEnd <= 7) || (startIsCutoff && dStart !== null && dStart >= 0 && dStart <= 7)) {
       card.dataset.status = "closing_soon";
       if (badge) {
         badge.textContent = "Closing Soon";
@@ -458,6 +486,45 @@
       }
     });
   });
+
+  // Add-to-Calendar modal (Google Calendar, webcal:// for Apple/Outlook, .ics download, copy URL)
+  const calModal = document.getElementById("calendar-modal");
+  if (calModal && typeof calModal.showModal === "function") {
+    const icsUrl = new URL("calendar.ics", window.location.href).href;
+    const webcalUrl = icsUrl.replace(/^https?:/i, "webcal:");
+    const elGoogle = document.getElementById("cal-google");
+    const elWebcal = document.getElementById("cal-webcal");
+    const elCopy = document.getElementById("cal-copy");
+    const elCopyLbl = document.getElementById("cal-copy-label");
+    const elCopyUrl = document.getElementById("cal-copy-url");
+    if (elGoogle) elGoogle.href = `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcalUrl)}`;
+    if (elWebcal) elWebcal.href = webcalUrl;
+    if (elCopyUrl) elCopyUrl.textContent = icsUrl;
+
+    document.querySelectorAll("[data-calendar-open]").forEach(trigger => {
+      trigger.addEventListener("click", e => {
+        e.preventDefault();
+        calModal.showModal();
+      });
+    });
+    calModal.querySelectorAll("[data-cal-close]").forEach(btn => {
+      btn.addEventListener("click", () => calModal.close());
+    });
+    calModal.addEventListener("click", e => {
+      if (e.target === calModal) calModal.close();
+    });
+    if (elCopy && elCopyLbl) {
+      elCopy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(icsUrl);
+          elCopyLbl.textContent = "Copied feed URL!";
+          setTimeout(() => { elCopyLbl.textContent = "Copy calendar feed URL"; }, 2000);
+        } catch {
+          window.prompt("Copy calendar feed URL:", icsUrl);
+        }
+      });
+    }
+  }
 
   syncCountsAndButtons();
   renderFilterState(false);

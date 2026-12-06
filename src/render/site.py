@@ -13,6 +13,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from src.models import CATEGORIES, CATEGORY_ORDER, Event
 from src.pipeline.dates import days_until
+from src.render.api import write_public_api
 from src.render.feeds import render_ics, render_rss
 from src.render.geo import resolve_event_coords
 from src.store.repository import is_new_event, sort_events
@@ -132,7 +133,7 @@ def _build_card_view(ev: Event, idx: int, today: date, new_window_days: int) -> 
 def render_site_html(
     events: list[Event],
     now: datetime,
-    site_title: str = "Weekly Opportunity Radar",
+    site_title: str = "HackSearch",
     repo_url: str = "",
     new_window_days: int = 7,
     templates_dir: Path = DEFAULT_TEMPLATES_DIR,
@@ -225,14 +226,15 @@ def build_static_site(
     events: list[Event],
     now: datetime,
     dist_dir: Path,
-    site_title: str = "Weekly Opportunity Radar",
+    site_title: str = "HackSearch",
     site_url: str = "",
     repo_url: str = "",
     new_window_days: int = 7,
     templates_dir: Path = DEFAULT_TEMPLATES_DIR,
+    source_health: dict[str, dict[str, Any]] | None = None,
     logger: logging.Logger | None = None,
 ) -> None:
-    """Build `dist/index.html`, `styles.css`, `app.js`, `feed.xml`, and `calendar.ics`."""
+    """Build `dist/index.html`, assets, `feed.xml`, `calendar.ics`, and `api/v1/*.json`."""
     dist_dir.mkdir(parents=True, exist_ok=True)
     active = sort_events([e for e in events if e.is_active], now.date(), new_window_days)
 
@@ -254,9 +256,19 @@ def build_static_site(
         render_rss(active, now=now, site_title=site_title, site_url=site_url),
         encoding="utf-8",
     )
-    (dist_dir / "calendar.ics").write_text(
-        render_ics(active, now=now, site_title=site_title),
-        encoding="utf-8",
+    with (dist_dir / "calendar.ics").open("w", encoding="utf-8", newline="") as handle:
+        handle.write(render_ics(active, now=now, site_title=site_title))
+    write_public_api(
+        active,
+        now=now,
+        dist_dir=dist_dir,
+        site_title=site_title,
+        site_url=site_url,
+        new_window_days=new_window_days,
+        source_labels=SOURCE_LABELS,
+        region_labels=REGION_LABELS,
+        countdown_fn=countdown_label,
+        source_health=source_health,
     )
     if logger:
         logger.info(
@@ -273,7 +285,7 @@ def render_plain_text(events: list[Event], now: datetime, new_window_days: int =
     active = sort_events([e for e in events if e.is_active], today, new_window_days)
     new_count = sum(1 for e in active if is_new_event(e, today, new_window_days))
     lines = [
-        f"WEEKLY OPPORTUNITY RADAR — {now.strftime('%B %d, %Y')}",
+        f"HACKSEARCH — {now.strftime('%B %d, %Y')}",
         "=" * 56,
         f"Total Active Events: {len(active)} ({new_count} NEW)",
         "Focus: Online/Global + Nigeria & Africa",

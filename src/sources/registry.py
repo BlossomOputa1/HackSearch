@@ -43,6 +43,9 @@ def update_source_health_entry(
     source_health[source_name] = {
         "consecutive_zeros": zeros,
         "last_ok": last_ok,
+        "last_run": today_iso,
+        "last_fetched": fetched,
+        "last_kept": 0,
         "last_error": error,
     }
     return SourceStat(name=source_name, fetched=fetched, consecutive_zeros=zeros, error=error)
@@ -138,6 +141,8 @@ def collect_structured_events(
             deduped.append(ev)
 
         stat.kept = len(kept_active)
+        if src.name in source_health:
+            source_health[src.name]["last_kept"] = stat.kept
         report.sources.append(stat)
 
     logger.info("Structured discovery yielded %d active verified events.", len(deduped))

@@ -40,7 +40,7 @@ jobs:
       - name: Validate & merge approved submission into data/events.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SITE_TITLE: ${{ vars.SITE_TITLE || 'Weekly Opportunity Radar' }}
+          SITE_TITLE: ${{ vars.SITE_TITLE || 'HackSearch' }}
           SITE_URL: ${{ vars.SITE_URL || '' }}
           REPO_URL: ${{ vars.REPO_URL || '' }}
         run: python -m src.pipeline.submissions --dist dist

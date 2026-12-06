@@ -34,7 +34,11 @@ def test_compute_status_transitions() -> None:
     assert compute_status("2026-11-20", None, None, today) == "expired"
     assert compute_status("2026-12-20", "2026-12-22", "2026-12-08", today) == "closing_soon"
     assert compute_status("2026-12-01", "2026-12-20", None, today) == "ongoing"
-    assert compute_status("2026-12-09", "2026-12-20", None, today) == "closing_soon"
+    # Starts soon but closes later -> NOT closing soon (regression: Green Rising, Dec 2026)
+    assert compute_status("2026-12-09", "2026-12-20", None, today) == "open"
+    assert compute_status("2026-12-09", "2027-02-14", "2027-02-14", today) == "open"
+    # Start-only events: kickoff is the effective cutoff
+    assert compute_status("2026-12-09", None, None, today) == "closing_soon"
     assert compute_status("2027-02-10", "2027-02-12", "2027-02-01", today) == "open"
     assert days_until("2026-12-10", today) == 6
     assert days_until("TBA", today) is None

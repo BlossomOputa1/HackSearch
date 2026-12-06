@@ -39,7 +39,7 @@ jobs:
       - name: Refresh statuses & build static bundle
         id: run_pipeline
         env:
-          SITE_TITLE: ${{ vars.SITE_TITLE || 'Weekly Opportunity Radar' }}
+          SITE_TITLE: ${{ vars.SITE_TITLE || 'HackSearch' }}
           SITE_URL: ${{ vars.SITE_URL || '' }}
           LOG_LEVEL: ${{ vars.LOG_LEVEL || 'INFO' }}
         run: python -m src.main --refresh --dist dist --report .run_report.json
